@@ -1,0 +1,6 @@
+{
+  "name": "StructBeam 2D",
+  "description": "Offline 2D structural beam analysis and design application powered by a 1D Euler-Bernoulli Direct Stiffness Method finite element solver with synchronized SFD, BMD, and deflection diagrams.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

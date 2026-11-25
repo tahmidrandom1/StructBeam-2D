@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="55%" stop-color="#172554" />
+      <stop offset="100%" stop-color="#1d4ed8" />
+    </linearGradient>
+    <linearGradient id="beamGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="50%" stop-color="#dbeafe" />
+      <stop offset="100%" stop-color="#93c5fd" />
+    </linearGradient>
+    <linearGradient id="loadGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fde047" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded blueprint backdrop -->
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)" />
+
+  <!-- Subtle engineering grid -->
+  <g stroke="#ffffff" stroke-opacity="0.07" stroke-width="2">
+    <line x1="128" y1="0" x2="128" y2="512" />
+    <line x1="256" y1="0" x2="256" y2="512" />
+    <line x1="384" y1="0" x2="384" y2="512" />
+    <line x1="0" y1="128" x2="512" y2="128" />
+    <line x1="0" y1="256" x2="512" y2="256" />
+    <line x1="0" y1="384" x2="512" y2="384" />
+  </g>
+
+  <!-- Central Point Load Arrow & Flanking Load Indicators -->
+  <g fill="url(#loadGrad)" stroke="url(#loadGrad)" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Main center force arrow -->
+    <line x1="256" y1="108" x2="256" y2="198" stroke-width="20" />
+    <polygon points="256,222 220,176 292,176" stroke="none" />
+    <!-- Flanking smaller distributed load arrows -->
+    <line x1="168" y1="138" x2="168" y2="196" stroke-width="12" opacity="0.88" />
+    <polygon points="168,216 146,184 190,184" stroke="none" opacity="0.88" />
+    <line x1="344" y1="138" x2="344" y2="196" stroke-width="12" opacity="0.88" />
+    <polygon points="344,216 322,184 366,184" stroke="none" opacity="0.88" />
+    <!-- Top load distribution bar -->
+    <line x1="168" y1="138" x2="344" y2="138" stroke-width="10" opacity="0.85" />
+  </g>
+
+  <!-- Structural I-Beam Span (top flange, web, bottom flange) -->
+  <g>
+    <!-- Web -->
+    <rect x="108" y="242" width="296" height="28" rx="4" fill="#60a5fa" />
+    <!-- Top flange -->
+    <rect x="100" y="226" width="312" height="18" rx="6" fill="url(#beamGrad)" />
+    <!-- Bottom flange -->
+    <rect x="100" y="268" width="312" height="18" rx="6" fill="url(#beamGrad)" />
+  </g>
+
+  <!-- Left Pin Support -->
+  <g fill="#38bdf8" stroke="#e0f2fe" stroke-width="5" stroke-linejoin="round">
+    <polygon points="146,288 114,348 178,348" />
+    <line x1="102" y1="358" x2="190" y2="358" stroke="#93c5fd" stroke-width="8" stroke-linecap="round" />
+  </g>
+
+  <!-- Right Roller Support -->
+  <g fill="#38bdf8" stroke="#e0f2fe" stroke-width="5" stroke-linejoin="round">
+    <polygon points="366,288 334,336 398,336" />
+    <circle cx="348" cy="347" r="7" fill="#e0f2fe" stroke="none" />
+    <circle cx="384" cy="347" r="7" fill="#e0f2fe" stroke="none" />
+    <line x1="322" y1="360" x2="410" y2="360" stroke="#93c5fd" stroke-width="8" stroke-linecap="round" />
+  </g>
+
+  <!-- Bending Moment / Deflection Curve Accent -->
+  <path d="M 146 384 Q 256 440 366 384" fill="none" stroke="#34d399" stroke-width="11" stroke-linecap="round" />
+  <line x1="146" y1="384" x2="366" y2="384" stroke="#34d399" stroke-opacity="0.38" stroke-width="4" stroke-dasharray="10 10" stroke-linecap="round" />
+</svg>

@@ -1,0 +1,498 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    name: Build StructBeam 2D APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Install dependencies and build web bundle
+        env:
+          VITE_APP_VERSION: "1.0.${{ github.run_number || 1 }}"
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --legacy-peer-deps --no-audit --no-fund
+          else
+            npm install --legacy-peer-deps --no-audit --no-fund
+          fi
+          npm run build
+
+      - name: Configure Capacitor Android wrapper
+        run: |
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "com.structbeam.app",
+            "appName": "StructBeam 2D",
+            "webDir": "dist",
+            "server": {
+              "androidScheme": "https"
+            }
+          }
+          EOF
+          npm install --legacy-peer-deps --no-audit --no-fund @capacitor/core@^6.2.0 @capacitor/cli@^6.2.0 @capacitor/android@^6.2.0 @capacitor/app@^6.0.0 @capacitor/filesystem@^6.0.0 @capacitor/share@^6.0.0
+          npx cap add android
+          node -e '
+            const fs = require("fs");
+            const mf = "android/app/src/main/AndroidManifest.xml";
+            let xml = fs.readFileSync(mf, "utf8");
+            if (!xml.includes("android.permission.ACCESS_NETWORK_STATE")) {
+              xml = xml.replace("</manifest>", "    <uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\" />\n</manifest>");
+            }
+            if (!xml.includes("android:usesCleartextTraffic")) {
+              xml = xml.replace("<application", "<application android:usesCleartextTraffic=\"true\"");
+            }
+            fs.writeFileSync(mf, xml);
+          '
+          cat << 'JAVA_EOF' > android/app/src/main/java/com/structbeam/app/MainActivity.java
+          package com.structbeam.app;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(OfflinePdfPlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          JAVA_EOF
+          cat << 'PLUGIN_EOF' > android/app/src/main/java/com/structbeam/app/OfflinePdfPlugin.java
+          package com.structbeam.app;
+
+          import android.app.Activity;
+          import android.content.ContentResolver;
+          import android.content.ContentValues;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.media.MediaScannerConnection;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.CancellationSignal;
+          import android.os.Environment;
+          import android.os.ParcelFileDescriptor;
+          import android.print.PageRange;
+          import android.print.PrintAttributes;
+          import android.print.PrintDocumentAdapter;
+          import android.print.PrintDocumentInfo;
+          import android.print.PrintManager;
+          import android.provider.MediaStore;
+          import android.util.Base64;
+          import androidx.activity.result.ActivityResult;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.ActivityCallback;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.OutputStream;
+
+          @CapacitorPlugin(name = "OfflinePdf")
+          public class OfflinePdfPlugin extends Plugin {
+              private byte[] pendingSaveAsBytes = null;
+
+              private String sanitizeFilename(String raw) {
+                  String clean = (raw == null || raw.trim().isEmpty()) ? "structbeam-2d-report.pdf" : raw.trim();
+                  clean = clean.replaceAll("[^a-zA-Z0-9._-]", "_");
+                  if (!clean.toLowerCase().endsWith(".pdf")) {
+                      clean = clean + ".pdf";
+                  }
+                  return clean;
+              }
+
+              @PluginMethod
+              public void saveToDownloads(PluginCall call) {
+                  String b64 = call.getString("base64");
+                  if (b64 == null || b64.isEmpty()) {
+                      call.reject("Missing PDF data");
+                      return;
+                  }
+                  String filename = sanitizeFilename(call.getString("filename"));
+                  byte[] pdfBytes;
+                  try {
+                      pdfBytes = Base64.decode(b64, Base64.DEFAULT);
+                  } catch (Exception ex) {
+                      call.reject("Invalid PDF base64");
+                      return;
+                  }
+
+                  try {
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                          ContentResolver resolver = getContext().getContentResolver();
+                          ContentValues values = new ContentValues();
+                          values.put(MediaStore.MediaColumns.DISPLAY_NAME, filename);
+                          values.put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf");
+                          values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/StructBeam-2D");
+                          values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+
+                          Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                          if (uri == null) {
+                              call.reject("Could not create file in Downloads");
+                              return;
+                          }
+                          try (OutputStream out = resolver.openOutputStream(uri)) {
+                              if (out == null) {
+                                  call.reject("Could not open Downloads output stream");
+                                  return;
+                              }
+                              out.write(pdfBytes);
+                              out.flush();
+                          }
+                          ContentValues doneValues = new ContentValues();
+                          doneValues.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                          resolver.update(uri, doneValues, null, null);
+
+                          JSObject ret = new JSObject();
+                          ret.put("uri", uri.toString());
+                          ret.put("displayPath", "Downloads/StructBeam-2D/" + filename);
+                          call.resolve(ret);
+                          return;
+                      } else {
+                          File baseDir = getContext().getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
+                          if (baseDir == null) {
+                              baseDir = getContext().getFilesDir();
+                          }
+                          File subDir = new File(baseDir, "StructBeam-2D");
+                          if (!subDir.exists() && !subDir.mkdirs()) {
+                              call.reject("Could not create folder");
+                              return;
+                          }
+                          File outFile = new File(subDir, filename);
+                          try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                              fos.write(pdfBytes);
+                              fos.flush();
+                          }
+                          MediaScannerConnection.scanFile(getContext(), new String[]{outFile.getAbsolutePath()}, new String[]{"application/pdf"}, null);
+                          JSObject ret = new JSObject();
+                          ret.put("uri", Uri.fromFile(outFile).toString());
+                          ret.put("displayPath", outFile.getAbsolutePath());
+                          call.resolve(ret);
+                          return;
+                      }
+                  } catch (Exception ex) {
+                      call.reject("Offline save failed: " + ex.getLocalizedMessage());
+                  }
+              }
+
+              @PluginMethod
+              public void saveAs(PluginCall call) {
+                  String b64 = call.getString("base64");
+                  if (b64 == null || b64.isEmpty()) {
+                      call.reject("Missing PDF data");
+                      return;
+                  }
+                  String filename = sanitizeFilename(call.getString("filename"));
+                  try {
+                      pendingSaveAsBytes = Base64.decode(b64, Base64.DEFAULT);
+                  } catch (Exception ex) {
+                      call.reject("Invalid PDF base64");
+                      return;
+                  }
+
+                  Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                  intent.addCategory(Intent.CATEGORY_OPENABLE);
+                  intent.setType("application/pdf");
+                  intent.putExtra(Intent.EXTRA_TITLE, filename);
+                  startActivityForResult(call, intent, "handleSaveAsResult");
+              }
+
+              @ActivityCallback
+              private void handleSaveAsResult(PluginCall call, ActivityResult result) {
+                  byte[] bytes = pendingSaveAsBytes;
+                  pendingSaveAsBytes = null;
+                  if (call == null) {
+                      return;
+                  }
+                  if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+                      JSObject ret = new JSObject();
+                      ret.put("cancelled", true);
+                      call.resolve(ret);
+                      return;
+                  }
+                  if (bytes == null) {
+                      call.reject("No pending PDF bytes");
+                      return;
+                  }
+                  Uri uri = result.getData().getData();
+                  try (OutputStream out = getContext().getContentResolver().openOutputStream(uri)) {
+                      if (out == null) {
+                          call.reject("Could not open selected destination");
+                          return;
+                      }
+                      out.write(bytes);
+                      out.flush();
+                      JSObject ret = new JSObject();
+                      ret.put("saved", true);
+                      ret.put("uri", uri.toString());
+                      call.resolve(ret);
+                  } catch (Exception ex) {
+                      call.reject("Save failed: " + ex.getLocalizedMessage());
+                  }
+              }
+
+              @PluginMethod
+              public void printPdf(PluginCall call) {
+                  String b64 = call.getString("base64");
+                  if (b64 == null || b64.isEmpty()) {
+                      call.reject("Missing PDF data");
+                      return;
+                  }
+                  final String jobName = sanitizeFilename(call.getString("filename"));
+                  final byte[] pdfBytes;
+                  try {
+                      pdfBytes = Base64.decode(b64, Base64.DEFAULT);
+                  } catch (Exception ex) {
+                      call.reject("Invalid PDF base64");
+                      return;
+                  }
+
+                  getActivity().runOnUiThread(() -> {
+                      try {
+                          PrintManager printManager = (PrintManager) getActivity().getSystemService(Context.PRINT_SERVICE);
+                          if (printManager == null) {
+                              call.reject("Print service unavailable");
+                              return;
+                          }
+                          PrintDocumentAdapter adapter = new PrintDocumentAdapter() {
+                              @Override
+                              public void onLayout(
+                                  PrintAttributes oldAttributes,
+                                  PrintAttributes newAttributes,
+                                  CancellationSignal cancellationSignal,
+                                  LayoutResultCallback callback,
+                                  Bundle extras
+                              ) {
+                                  if (cancellationSignal != null && cancellationSignal.isCanceled()) {
+                                      callback.onLayoutCancelled();
+                                      return;
+                                  }
+                                  PrintDocumentInfo info = new PrintDocumentInfo.Builder(jobName)
+                                      .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
+                                      .setPageCount(1)
+                                      .build();
+                                  callback.onLayoutFinished(info, true);
+                              }
+
+                              @Override
+                              public void onWrite(
+                                  PageRange[] pages,
+                                  ParcelFileDescriptor destination,
+                                  CancellationSignal cancellationSignal,
+                                  WriteResultCallback callback
+                              ) {
+                                  try (OutputStream out = new FileOutputStream(destination.getFileDescriptor())) {
+                                      out.write(pdfBytes);
+                                      out.flush();
+                                      callback.onWriteFinished(new PageRange[]{PageRange.ALL_PAGES});
+                                  } catch (Exception ex) {
+                                      callback.onWriteFailed(ex.getLocalizedMessage());
+                                  }
+                              }
+                          };
+                          PrintAttributes attrs = new PrintAttributes.Builder()
+                              .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                              .build();
+                          printManager.print(jobName, adapter, attrs);
+                          JSObject ret = new JSObject();
+                          ret.put("started", true);
+                          call.resolve(ret);
+                      } catch (Exception ex) {
+                          call.reject("Print failed: " + ex.getLocalizedMessage());
+                      }
+                  });
+              }
+          }
+          PLUGIN_EOF
+          mkdir -p android/app/src/main/res/drawable android/app/src/main/res/mipmap-anydpi-v26
+          rm -f android/app/src/main/res/mipmap-*/ic_launcher* android/app/src/main/res/drawable*/ic_launcher*
+          cat << 'BG_EOF' > android/app/src/main/res/drawable/ic_launcher_background.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+            <gradient
+              android:angle="315"
+              android:startColor="#071226"
+              android:centerColor="#0F265C"
+              android:endColor="#1D4ED8"
+              android:type="linear" />
+          </shape>
+          BG_EOF
+          cat << 'FG_EOF' > android/app/src/main/res/drawable/ic_launcher_foreground.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+            android:width="108dp"
+            android:height="108dp"
+            android:viewportWidth="108"
+            android:viewportHeight="108">
+            <!-- 3 Downward Force Load Arrows -->
+            <path android:fillColor="#FBBF24" android:pathData="M39.5,28 L42.3,28 L42.3,40 L45,40 L40.9,46 L36.8,40 L39.5,40 Z" />
+            <path android:fillColor="#FDE047" android:pathData="M52.4,25.5 L55.6,25.5 L55.6,40 L58.6,40 L54,46.5 L49.4,40 L52.4,40 Z" />
+            <path android:fillColor="#FBBF24" android:pathData="M65.7,28 L68.5,28 L68.5,40 L71.2,40 L67.1,46 L63,40 L65.7,40 Z" />
+            <!-- Steel I-Beam Girder -->
+            <path android:fillColor="#DBEAFE" android:pathData="M27,52 L81,52 L81,58 L27,58 Z" />
+            <path android:fillColor="#60A5FA" android:pathData="M30,53 L78,53 L78,57 L30,57 Z" />
+            <path android:fillColor="#FFFFFF" android:pathData="M25,49 L83,49 L83,52.2 L25,52.2 Z" />
+            <path android:fillColor="#FFFFFF" android:pathData="M25,57.8 L83,57.8 L83,61 L25,61 Z" />
+            <path android:fillColor="#FFFFFF" android:pathData="M28,52 L30.6,52 L30.6,58 L28,58 Z" />
+            <path android:fillColor="#FFFFFF" android:pathData="M77.4,52 L80,52 L80,58 L77.4,58 Z" />
+            <!-- Left Pin Support -->
+            <path android:fillColor="#00000000" android:strokeColor="#38BDF8" android:strokeWidth="2.3" android:strokeLineJoin="round" android:pathData="M31.5,62.2 L27.5,69 L35.5,69 Z" />
+            <path android:fillColor="#38BDF8" android:pathData="M25.5,69.8 L37.5,69.8 L37.5,71.8 L25.5,71.8 Z" />
+            <!-- Right Roller Support -->
+            <path android:fillColor="#38BDF8" android:pathData="M76.5,62.3 a3.2,3.2 0 1,1 0,6.4 a3.2,3.2 0 1,1 0,-6.4 Z" />
+            <path android:fillColor="#38BDF8" android:pathData="M70.5,69.8 L82.5,69.8 L82.5,71.8 L70.5,71.8 Z" />
+            <!-- Bending Deflection Curve -->
+            <path android:fillColor="#00000000" android:strokeColor="#34D399" android:strokeWidth="2.6" android:strokeLineCap="round" android:pathData="M34,63 Q54,77 74,63" />
+          </vector>
+          FG_EOF
+          cat << 'ADAPT_EOF' > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@drawable/ic_launcher_background" />
+            <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          ADAPT_EOF
+          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          for pair in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
+            dens="${pair%%:*}"
+            sz="${pair##*:}"
+            mkdir -p "android/app/src/main/res/mipmap-${dens}"
+            if [ -f "android-icons/ic_launcher-${sz}.png" ] && [ -f "android-icons/ic_launcher_round-${sz}.png" ]; then
+              cp "android-icons/ic_launcher-${sz}.png" "android/app/src/main/res/mipmap-${dens}/ic_launcher.png"
+              cp "android-icons/ic_launcher_round-${sz}.png" "android/app/src/main/res/mipmap-${dens}/ic_launcher_round.png"
+            elif [ -f "public/app-icon.png" ]; then
+              cp "public/app-icon.png" "android/app/src/main/res/mipmap-${dens}/ic_launcher.png"
+              cp "public/app-icon.png" "android/app/src/main/res/mipmap-${dens}/ic_launcher_round.png"
+            else
+              echo "Missing launcher icon assets in android-icons/ and public/app-icon.png" >&2
+              exit 1
+            fi
+          done
+          npx cap sync android
+
+
+      - name: Configure consistent APK signing and versioning
+        run: |
+          mkdir -p ~/.android .github/signing
+          base64 -d << 'KEYSTORE_EOF' > .github/signing/debug.keystore
+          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
+          YwICCAA=
+          KEYSTORE_EOF
+          cp .github/signing/debug.keystore ~/.android/debug.keystore
+          keytool -list -storetype PKCS12 -keystore .github/signing/debug.keystore -storepass android >/dev/null
+          export VERSION_CODE=$(( ${GITHUB_RUN_NUMBER:-1} + 10 ))
+          export VERSION_NAME="1.0.${GITHUB_RUN_NUMBER:-1}"
+          export KEYSTORE_PATH="$(pwd)/.github/signing/debug.keystore"
+          node -e '
+            const fs = require("fs");
+            const file = "android/app/build.gradle";
+            let g = fs.readFileSync(file, "utf8");
+            if (!/versionCode\s+\d+/.test(g) || !/buildTypes\s*\{/.test(g)) {
+              throw new Error("Unexpected android/app/build.gradle structure");
+            }
+            g = g.replace(/versionCode\s+\d+/, "versionCode " + process.env.VERSION_CODE);
+            g = g.replace(/versionName\s+"[^"]*"/, "versionName \"" + process.env.VERSION_NAME + "\"");
+            const signingBlock = [
+              "    signingConfigs {",
+              "        debug {",
+              "            storeFile file(\"" + process.env.KEYSTORE_PATH + "\")",
+              "            storePassword \"android\"",
+              "            keyAlias \"androiddebugkey\"",
+              "            keyPassword \"android\"",
+              "        }",
+              "    }",
+              "    buildTypes {",
+              "        debug {",
+              "            signingConfig signingConfigs.debug",
+              "        }"
+            ].join("\n");
+            g = g.replace(/    buildTypes\s*\{/, signingBlock);
+            fs.writeFileSync(file, g);
+          '
+          grep -E 'versionCode|versionName|storeFile' android/app/build.gradle
+
+      - name: Build Debug APK
+        run: |
+          if [ -z "${ANDROID_HOME:-}" ] && [ -d "/usr/local/lib/android/sdk" ]; then
+            export ANDROID_HOME="/usr/local/lib/android/sdk"
+          fi
+          if [ -n "${ANDROID_HOME:-}" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          fi
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: StructBeam-2D-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
