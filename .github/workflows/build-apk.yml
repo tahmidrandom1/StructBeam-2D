@@ -292,7 +292,7 @@ jobs:
                                   }
                                   PrintDocumentInfo info = new PrintDocumentInfo.Builder(jobName)
                                       .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
-                                      .setPageCount(1)
+                                      .setPageCount(PrintDocumentInfo.PAGE_COUNT_UNKNOWN)
                                       .build();
                                   callback.onLayoutFinished(info, true);
                               }
@@ -446,37 +446,65 @@ jobs:
           YwICCAA=
           KEYSTORE_EOF
           cp .github/signing/debug.keystore ~/.android/debug.keystore
+          if [ -n "${ANDROID_USER_HOME:-}" ]; then
+            mkdir -p "$ANDROID_USER_HOME"
+            cp .github/signing/debug.keystore "$ANDROID_USER_HOME/debug.keystore"
+          fi
           keytool -list -storetype PKCS12 -keystore .github/signing/debug.keystore -storepass android >/dev/null
-          export VERSION_CODE=$(( ${GITHUB_RUN_NUMBER:-1} + 10 ))
+          # Strictly monotonic versionCode (UTC epoch / 10, fits int32 until ~2650)
+          # Guarantees every new build is strictly newer even across fresh repos/branches.
+          export VERSION_CODE=$(( $(date -u +%s) / 10 ))
           export VERSION_NAME="1.0.${GITHUB_RUN_NUMBER:-1}"
           export KEYSTORE_PATH="$(pwd)/.github/signing/debug.keystore"
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
           node -e '
             const fs = require("fs");
             const file = "android/app/build.gradle";
             let g = fs.readFileSync(file, "utf8");
-            if (!/versionCode\s+\d+/.test(g) || !/buildTypes\s*\{/.test(g)) {
+            if (!/versionCode\s+\d+/.test(g) || !/^[ \t]*buildTypes\s*\{/m.test(g)) {
               throw new Error("Unexpected android/app/build.gradle structure");
             }
             g = g.replace(/versionCode\s+\d+/, "versionCode " + process.env.VERSION_CODE);
-            g = g.replace(/versionName\s+"[^"]*"/, "versionName \"" + process.env.VERSION_NAME + "\"");
-            const signingBlock = [
-              "    signingConfigs {",
-              "        debug {",
-              "            storeFile file(\"" + process.env.KEYSTORE_PATH + "\")",
-              "            storePassword \"android\"",
-              "            keyAlias \"androiddebugkey\"",
-              "            keyPassword \"android\"",
-              "        }",
-              "    }",
-              "    buildTypes {",
-              "        debug {",
-              "            signingConfig signingConfigs.debug",
-              "        }"
-            ].join("\n");
-            g = g.replace(/    buildTypes\s*\{/, signingBlock);
+            g = g.replace(/versionName\s+"[^"]*"/, "versionName " + JSON.stringify(process.env.VERSION_NAME));
+            const ksPath = JSON.stringify(process.env.KEYSTORE_PATH);
+            let replaced = false;
+            g = g.replace(/^([ \t]*)buildTypes\s*\{/m, (match, indent) => {
+              replaced = true;
+              const i1 = indent + "    ";
+              const i2 = indent + "        ";
+              return [
+                indent + "signingConfigs {",
+                i1 + "structbeam {",
+                i2 + "storeFile file(" + ksPath + ")",
+                i2 + "storeType \"PKCS12\"",
+                i2 + "storePassword \"android\"",
+                i2 + "keyAlias \"androiddebugkey\"",
+                i2 + "keyPassword \"android\"",
+                i2 + "enableV1Signing true",
+                i2 + "enableV2Signing true",
+                i2 + "enableV3Signing true",
+                i1 + "}",
+                indent + "}",
+                indent + "buildTypes {",
+                i1 + "debug {",
+                i2 + "signingConfig signingConfigs.structbeam",
+                i1 + "}"
+              ].join("\n");
+            });
+            if (!replaced) {
+              throw new Error("Failed to inject signingConfigs into android/app/build.gradle");
+            }
+            // Ensure release buildType also uses the consistent signingConfig if no signingConfig is set
+            if (/release\s*\{/.test(g) && !/release\s*\{[^}]*signingConfig/s.test(g)) {
+              g = g.replace(/release\s*\{/, "release {\n            signingConfig signingConfigs.structbeam");
+            }
+            if (!g.includes("versionCode " + process.env.VERSION_CODE) || !g.includes("signingConfigs.structbeam") || !g.includes("storeFile file(")) {
+              throw new Error("Post-patch validation of android/app/build.gradle failed");
+            }
             fs.writeFileSync(file, g);
           '
-          grep -E 'versionCode|versionName|storeFile' android/app/build.gradle
+          grep -E 'versionCode|versionName|storeFile|storeType|signingConfig' android/app/build.gradle
 
       - name: Build Debug APK
         run: |
@@ -489,6 +517,39 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
+
+      - name: Verify APK signature and version for in-place upgrades
+        run: |
+          APK_PATH="android/app/build/outputs/apk/debug/app-debug.apk"
+          EXPECTED_SHA256="4bc1b903bac0a3e4144ba308cd7e0e75d37ce74d4432ddb66d77b052938017e7"
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          APKSIGNER="$(ls -1 "$SDK_ROOT"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -n "$APKSIGNER" ] && [ -x "$APKSIGNER" ]; then
+            CERT_OUT="$("$APKSIGNER" verify --verbose --print-certs "$APK_PATH")"
+            echo "$CERT_OUT"
+          else
+            CERT_OUT="$(keytool -printcert -jarfile "$APK_PATH")"
+            echo "$CERT_OUT"
+          fi
+          NORM_OUT="$(echo "$CERT_OUT" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          if ! echo "$NORM_OUT" | grep -q "$EXPECTED_SHA256"; then
+            echo "ERROR: Built APK was NOT signed with the persistent StructBeam keystore ($EXPECTED_SHA256)!" >&2
+            exit 1
+          fi
+          AAPT2="$(ls -1 "$SDK_ROOT"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -n "$AAPT2" ] && [ -x "$AAPT2" ]; then
+            BADGING="$("$AAPT2" dump badging "$APK_PATH" | head -n 3)"
+            echo "$BADGING"
+            if ! echo "$BADGING" | grep -q "name='com.structbeam.app'"; then
+              echo "ERROR: Unexpected package name in APK!" >&2
+              exit 1
+            fi
+            if ! echo "$BADGING" | grep -q "versionCode='${VERSION_CODE}'"; then
+              echo "ERROR: APK versionCode does not match expected ${VERSION_CODE}!" >&2
+              exit 1
+            fi
+          fi
+          echo "Verified consistent signing key ($EXPECTED_SHA256) and monotonic versionCode=${VERSION_CODE}."
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4

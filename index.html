@@ -309,18 +309,22 @@
 
     .project-menu-popover {
       display: none;
-      position: absolute;
-      top: calc(100% + 8px);
-      right: 0;
-      width: 268px;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 272px;
+      max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 24px);
+      overflow-y: auto;
       background: var(--bg-surface);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-lg);
       box-shadow: var(--shadow-md);
       padding: 8px;
-      z-index: 60;
+      z-index: 200;
       flex-direction: column;
       gap: 4px;
+      box-sizing: border-box;
     }
 
     .project-menu-popover.open {
@@ -3269,10 +3273,6 @@
         padding: 6px 10px;
         font-size: 12.5px;
       }
-      .project-menu-popover {
-        right: -40px;
-        width: min(276px, calc(100vw - 24px));
-      }
       .workspace {
         padding: 12px 14px 32px;
         gap: 14px;
@@ -3340,51 +3340,6 @@
             <span>Project</span>
             <span aria-hidden="true">&#9662;</span>
           </button>
-          <div class="project-menu-popover" id="project-menu-popover" role="menu" aria-label="Project Options">
-            <div class="project-menu-section-lbl">Example Presets</div>
-            <select id="preset-select" class="select-control project-menu-select" aria-label="Load example beam preset">
-              <option value="">Load Preset...</option>
-              <option value="simple_clean">Simple Beam (Default)</option>
-              <option value="simple_udl">Simply Supported + UDL</option>
-              <option value="cantilever">Cantilever + Point &amp; Moment</option>
-              <option value="continuous_2span">2-Span Continuous + Trap. Load</option>
-              <option value="gerber_hinge">Gerber Beam (Internal Hinge)</option>
-              <option value="nonprismatic_settlement">Non-Prismatic + Support Settlement</option>
-            </select>
-            <div class="project-menu-divider"></div>
-            <div class="project-menu-section-lbl">Beam Workspace</div>
-            <button type="button" class="project-menu-item" id="save-html-btn" title="Save current beam for 1-click loading">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
-                <polyline points="17 21 17 13 7 13 7 21"></polyline>
-                <polyline points="7 3 7 8 15 8"></polyline>
-              </svg>
-              <span id="save-btn-label">Save</span>
-            </button>
-            <button type="button" class="project-menu-item" id="saved-beams-toggle-btn" aria-expanded="false" aria-controls="saved-beams-tray" title="Open, load, or rename saved beams">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-              </svg>
-              <span>Saved Beams (<span id="saved-beams-count">0</span>)</span>
-              <span id="saved-beams-chevron" style="margin-left:auto" aria-hidden="true">&#9662;</span>
-            </button>
-            <button type="button" class="project-menu-item" id="history-btn" title="View step-by-step history of this beam">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
-                <polyline points="3 3 3 8 8 8"></polyline>
-                <polyline points="12 7 12 12 15 14"></polyline>
-              </svg>
-              <span>History (<span id="history-count">0</span>)</span>
-            </button>
-            <div class="project-menu-divider"></div>
-            <button type="button" class="project-menu-item project-menu-item-danger" id="new-beam-btn" title="Reset everything to start a fresh beam">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="1 4 1 10 7 10"></polyline>
-                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
-              </svg>
-              <span>New Beam (Reset)</span>
-            </button>
-          </div>
         </div>
 
         <button type="button" class="btn btn-ghost btn-sm btn-icon-only" id="theme-toggle-btn" aria-label="Toggle Light/Dark Theme" title="Toggle Light / Dark Theme">
@@ -3419,6 +3374,52 @@
       <div class="saved-beams-chips" id="saved-beams-chips"></div>
     </div>
   </header>
+
+  <div class="project-menu-popover" id="project-menu-popover" role="menu" aria-label="Project Options">
+    <div class="project-menu-section-lbl">Example Presets</div>
+    <select id="preset-select" class="select-control project-menu-select" aria-label="Load example beam preset">
+      <option value="">Load Preset...</option>
+      <option value="simple_clean">Simple Beam (Default)</option>
+      <option value="simple_udl">Simply Supported + UDL</option>
+      <option value="cantilever">Cantilever + Point &amp; Moment</option>
+      <option value="continuous_2span">2-Span Continuous + Trap. Load</option>
+      <option value="gerber_hinge">Gerber Beam (Internal Hinge)</option>
+      <option value="nonprismatic_settlement">Non-Prismatic + Support Settlement</option>
+    </select>
+    <div class="project-menu-divider"></div>
+    <div class="project-menu-section-lbl">Beam Workspace</div>
+    <button type="button" class="project-menu-item" id="save-html-btn" title="Save current beam for 1-click loading">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+        <polyline points="17 21 17 13 7 13 7 21"></polyline>
+        <polyline points="7 3 7 8 15 8"></polyline>
+      </svg>
+      <span id="save-btn-label">Save</span>
+    </button>
+    <button type="button" class="project-menu-item" id="saved-beams-toggle-btn" aria-expanded="false" aria-controls="saved-beams-tray" title="Open, load, or rename saved beams">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+      </svg>
+      <span>Saved Beams (<span id="saved-beams-count">0</span>)</span>
+      <span id="saved-beams-chevron" style="margin-left:auto" aria-hidden="true">&#9662;</span>
+    </button>
+    <button type="button" class="project-menu-item" id="history-btn" title="View step-by-step history of this beam">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+        <polyline points="3 3 3 8 8 8"></polyline>
+        <polyline points="12 7 12 12 15 14"></polyline>
+      </svg>
+      <span>History (<span id="history-count">0</span>)</span>
+    </button>
+    <div class="project-menu-divider"></div>
+    <button type="button" class="project-menu-item project-menu-item-danger" id="new-beam-btn" title="Reset everything to start a fresh beam">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="1 4 1 10 7 10"></polyline>
+        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+      </svg>
+      <span>New Beam (Reset)</span>
+    </button>
+  </div>
 
   <main class="workspace" id="main-workspace" data-view="model">
     <!-- Stability / Diagnostic Warning -->
@@ -14586,10 +14587,30 @@
         btn.addEventListener("click", () => setDiagramFilter(btn.dataset.diagFilterBtn));
       });
 
-      // Project dropdown menu toggle & auto-close
+      // Project dropdown menu toggle, viewport-safe positioning & auto-close
       const menuBtn = document.getElementById("project-menu-btn");
       const menuPop = document.getElementById("project-menu-popover");
       const menuWrap = document.getElementById("project-menu-wrap");
+      function positionProjectMenu() {
+        if (!menuBtn || !menuPop || !menuPop.classList.contains("open")) return;
+        const pad = 12;
+        const vw = window.innerWidth || document.documentElement.clientWidth || 360;
+        const vh = window.innerHeight || document.documentElement.clientHeight || 640;
+        const btnRect = menuBtn.getBoundingClientRect();
+        const popWidth = Math.min(276, Math.max(200, vw - pad * 2));
+        menuPop.style.width = popWidth + "px";
+        // Prefer right-aligned to the Project button on desktop when it fits;
+        // on narrower screens align to button left and clamp strictly inside the viewport.
+        let left = btnRect.right - popWidth;
+        if (left < pad) left = btnRect.left;
+        left = Math.max(pad, Math.min(left, vw - popWidth - pad));
+        const top = Math.min(Math.max(pad, btnRect.bottom + 8), Math.max(pad, vh - 160));
+        const maxHeight = Math.max(180, vh - top - pad);
+        menuPop.style.left = Math.round(left) + "px";
+        menuPop.style.top = Math.round(top) + "px";
+        menuPop.style.right = "auto";
+        menuPop.style.maxHeight = Math.round(maxHeight) + "px";
+      }
       function closeProjectMenu() {
         if (menuPop) menuPop.classList.remove("open");
         if (menuBtn) menuBtn.setAttribute("aria-expanded", "false");
@@ -14600,9 +14621,14 @@
           const willOpen = !menuPop.classList.contains("open");
           menuPop.classList.toggle("open", willOpen);
           menuBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+          if (willOpen) positionProjectMenu();
         });
+        window.addEventListener("resize", positionProjectMenu, { passive: true });
+        window.addEventListener("scroll", positionProjectMenu, { passive: true });
         document.addEventListener("click", e => {
-          if (menuWrap && !menuWrap.contains(e.target)) closeProjectMenu();
+          const insideBtn = menuWrap && menuWrap.contains(e.target);
+          const insidePop = menuPop && menuPop.contains(e.target);
+          if (!insideBtn && !insidePop) closeProjectMenu();
         });
         document.addEventListener("keydown", e => {
           if (e.key === "Escape") closeProjectMenu();
