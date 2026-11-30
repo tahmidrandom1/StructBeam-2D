@@ -10,6 +10,15 @@ import {
   fmtVal,
 } from './types';
 
+export interface TrussJointHitTarget {
+  id: number;
+  label: string;
+  cx: number;
+  cy: number;
+  labelX?: number;
+  labelY?: number;
+}
+
 export interface TrussRenderOptions {
   unitSystem: UnitSystem;
   showJointIds: boolean;
@@ -21,6 +30,7 @@ export interface TrussRenderOptions {
   showGridCoords?: boolean;
   showDeformed: boolean;
   deformSlider: number; // 10..400 (100 = normalized reference)
+  hoveredJointId?: number | null;
   ildTarget?: TrussIldTarget | null;
   loadedJointIds?: number[];
   ildProbeX?: number | null;
@@ -400,7 +410,7 @@ export function renderTrussSchematic(
   result: TrussSolveResult,
   opts: TrussRenderOptions,
   explicitSize?: { width: number; height: number }
-): { deformMultiplier: number } {
+): { deformMultiplier: number; jointHits: TrussJointHitTarget[] } {
   const pal = getPalette(opts.forceLightTheme);
   const dpr = explicitSize ? 1 : Math.min(window.devicePixelRatio || 1, 2);
   const cssW = explicitSize ? explicitSize.width : Math.max(300, canvas.clientWidth || 720);
@@ -409,7 +419,7 @@ export function renderTrussSchematic(
   canvas.width = Math.round(cssW * dpr);
   canvas.height = Math.round(cssH * dpr);
   const ctx = canvas.getContext('2d');
-  if (!ctx) return { deformMultiplier: 0 };
+  if (!ctx) return { deformMultiplier: 0, jointHits: [] };
 
   ctx.save();
   ctx.scale(dpr, dpr);
@@ -450,7 +460,7 @@ export function renderTrussSchematic(
       cssH / 2 + 11
     );
     ctx.restore();
-    return { deformMultiplier: 0 };
+    return { deformMultiplier: 0, jointHits: [] };
   }
 
   // World bounding box
@@ -873,22 +883,37 @@ export function renderTrussSchematic(
     }
   }
 
-  // Draw Joints & Optional Joint Labels (with clear non-overlapping support offsets)
+  // Draw Joints & Optional Joint Labels (with clear non-overlapping support offsets + hit targets for click-to-rename)
   const supportJointIds = new Set(state.supports.map((s) => s.jointId));
+  const jointHits: TrussJointHitTarget[] = [];
   for (const j of joints) {
     const cx = toCanvasX(j.x);
     const cy = toCanvasY(j.y);
     const isLoadedPath = opts.loadedJointIds ? opts.loadedJointIds.includes(j.id) : false;
+    const isHovered = opts.hoveredJointId === j.id;
 
     ctx.save();
+    if (isHovered) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+      ctx.fillStyle = pal.highlight;
+      ctx.globalAlpha = 0.2;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = pal.highlight;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
+
     ctx.beginPath();
-    ctx.arc(cx, cy, 5.6, 0, Math.PI * 2);
+    ctx.arc(cx, cy, isHovered ? 6.4 : 5.6, 0, Math.PI * 2);
     ctx.fillStyle = pal.jointFill;
     ctx.fill();
-    ctx.lineWidth = isLoadedPath ? 2.6 : 2.1;
-    ctx.strokeStyle = isLoadedPath ? pal.highlight : pal.jointStroke;
+    ctx.lineWidth = isLoadedPath || isHovered ? 2.6 : 2.1;
+    ctx.strokeStyle = isHovered || isLoadedPath ? pal.highlight : pal.jointStroke;
     ctx.stroke();
 
+    const hit: TrussJointHitTarget = { id: j.id, label: j.label, cx, cy };
     if (opts.showJointIds) {
       const hasSup = supportJointIds.has(j.id);
       const isUpper = j.y > midY + 1e-4;
@@ -899,16 +924,19 @@ export function renderTrussSchematic(
         labelDx = j.x <= midX ? -24 : 24;
         labelDy = 10;
       }
+      hit.labelX = cx + labelDx;
+      hit.labelY = cy + labelDy;
       drawPillFreeLabel(
         ctx,
         j.label,
-        cx + labelDx,
-        cy + labelDy,
-        pal.textPrimary,
+        hit.labelX,
+        hit.labelY,
+        isHovered ? pal.highlight : pal.textPrimary,
         pal.labelBg,
         '700 11.5px "IBM Plex Mono", monospace'
       );
     }
+    jointHits.push(hit);
     ctx.restore();
   }
 
@@ -950,7 +978,7 @@ export function renderTrussSchematic(
   }
 
   ctx.restore();
-  return { deformMultiplier };
+  return { deformMultiplier, jointHits };
 }
 
 export function renderTrussIldChart(

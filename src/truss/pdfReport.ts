@@ -296,7 +296,7 @@ export function buildTrussPdfReportCanvases(
 
   // 3. Member Axial Forces Table
   if (pdfOpts.members) {
-    const colW = [110, 140, 120, 190, 170, 192, 190];
+    const colW = [90, 106, 102, 146, 178, 166, 164, 160];
     const rows = result.members.map((m) => {
       const stateColor =
         m.classification === 'T'
@@ -316,11 +316,12 @@ export function buildTrussPdfReportCanvases(
           `${m.startLabel}–${m.endLabel}`,
           `${fmtVal(m.length, 2)} ${u.len}`,
           `${fmtSigned(m.axialForce, 2)} ${u.force}`,
+          `From ${m.startLabel} to ${m.endLabel}`,
           stateText,
           `${fmtSigned(m.stress, 2)} ${u.stress}`,
           `${fmtSigned(m.elongation, 3)} ${u.disp}`,
         ],
-        colors: [null, '#475569', '#475569', stateColor, stateColor, '#334155', '#334155'],
+        colors: [null, '#475569', '#475569', stateColor, '#0f172a', stateColor, '#334155', '#334155'],
       };
     });
     y = drawTableBlock(
@@ -335,7 +336,8 @@ export function buildTrussPdfReportCanvases(
         'Joints',
         `Length`,
         `Axial N (${u.force})`,
-        'Classification',
+        'From → To',
+        'State',
         `Stress σ (${u.stress})`,
         `ΔL (${u.disp})`,
       ],

@@ -3766,6 +3766,91 @@
       margin-bottom: 8px;
     }
 
+    /* Inline Joint Rename Bar (opened when clicking any joint on the truss figure) */
+    .truss-joint-rename-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      padding: 8px 16px;
+      background: var(--accent-soft);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .truss-joint-rename-form {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .truss-joint-rename-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .truss-joint-rename-coords {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .truss-joint-rename-inp {
+      width: 118px;
+      min-height: 30px !important;
+      padding: 4px 9px !important;
+      font-size: 12.5px !important;
+    }
+
+    .truss-joint-rename-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+    }
+
+    .unit-switch-modal {
+      max-width: 440px;
+    }
+
+    .unit-switch-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .unit-switch-choice {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      width: 100%;
+      padding: 10px 12px !important;
+      gap: 2px;
+    }
+
+    .unit-switch-choice-title {
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .unit-switch-choice-sub {
+      font-size: 11.5px;
+      font-weight: 500;
+      opacity: 0.85;
+    }
+
+    .unit-switch-cancel-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 4px;
+    }
+
     /* Single-Focus Section Switcher */
     .truss-section-bar {
       display: flex;
@@ -5266,6 +5351,26 @@
     </div>
   </div>
 
+  <div id="unit-switch-backdrop" class="confirm-backdrop" role="dialog" aria-modal="true" aria-labelledby="unit-switch-title" aria-describedby="unit-switch-msg">
+    <div class="confirm-modal unit-switch-modal">
+      <h2 class="confirm-title" id="unit-switch-title">Switch Unit System</h2>
+      <p class="confirm-msg" id="unit-switch-msg">How should your existing input values be handled?</p>
+      <div class="unit-switch-actions">
+        <button type="button" class="btn btn-primary unit-switch-choice" id="unit-switch-convert-btn">
+          <span class="unit-switch-choice-title">Convert Values</span>
+          <span class="unit-switch-choice-sub" id="unit-switch-convert-sub">Mathematically convert all lengths, coordinates, loads &amp; properties</span>
+        </button>
+        <button type="button" class="btn btn-ghost unit-switch-choice" id="unit-switch-keep-btn">
+          <span class="unit-switch-choice-title">Keep Numbers Same</span>
+          <span class="unit-switch-choice-sub" id="unit-switch-keep-sub">Keep all entered numbers unchanged and only switch the unit labels</span>
+        </button>
+        <div class="unit-switch-cancel-row">
+          <button type="button" class="btn btn-ghost btn-sm" id="unit-switch-cancel-btn">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast-notice" class="toast-notice" role="status" aria-live="polite">
     <span class="toast-icon" aria-hidden="true">
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
@@ -5530,60 +5635,63 @@
       return Math.max(0, Math.min(state.beam.length, raw));
     }
 
-    function convertStateUnits(targetUnit) {
+    function convertStateUnits(targetUnit, mode) {
       if (state.unitSystem === targetUnit) return;
-      const toSI = targetUnit === "SI";
-      const kLen = toSI ? CONV.FT_TO_M : 1 / CONV.FT_TO_M;
-      const kDefl = toSI ? CONV.IN_TO_MM : 1 / CONV.IN_TO_MM;
-      const kForce = toSI ? CONV.KIP_TO_KN : 1 / CONV.KIP_TO_KN;
-      const kMom = toSI ? CONV.KIPFT_TO_KNM : 1 / CONV.KIPFT_TO_KNM;
-      const kDist = toSI ? CONV.KIP_PER_FT_TO_KN_PER_M : 1 / CONV.KIP_PER_FT_TO_KN_PER_M;
-      const kE = toSI ? CONV.KSI_TO_GPA : 1 / CONV.KSI_TO_GPA;
-      const kI = toSI ? CONV.IN4_TO_MM4 : 1 / CONV.IN4_TO_MM4;
+      const switchMode = mode === "keep" ? "keep" : "convert";
+      if (switchMode === "convert") {
+        const toSI = targetUnit === "SI";
+        const kLen = toSI ? CONV.FT_TO_M : 1 / CONV.FT_TO_M;
+        const kDefl = toSI ? CONV.IN_TO_MM : 1 / CONV.IN_TO_MM;
+        const kForce = toSI ? CONV.KIP_TO_KN : 1 / CONV.KIP_TO_KN;
+        const kMom = toSI ? CONV.KIPFT_TO_KNM : 1 / CONV.KIPFT_TO_KNM;
+        const kDist = toSI ? CONV.KIP_PER_FT_TO_KN_PER_M : 1 / CONV.KIP_PER_FT_TO_KN_PER_M;
+        const kE = toSI ? CONV.KSI_TO_GPA : 1 / CONV.KSI_TO_GPA;
+        const kI = toSI ? CONV.IN4_TO_MM4 : 1 / CONV.IN4_TO_MM4;
 
-      state.beam.length = cleanFloat(state.beam.length * kLen);
-      state.beam.E = cleanFloat(state.beam.E * kE);
-      state.beam.I = cleanFloat(state.beam.I * kI);
+        state.beam.length = cleanFloat(state.beam.length * kLen);
+        state.beam.E = cleanFloat(state.beam.E * kE);
+        state.beam.I = cleanFloat(state.beam.I * kI);
 
-      for (const s of state.supports) {
-        s.x = cleanFloat(s.x * kLen);
-        s.dy = cleanFloat(s.dy * kDefl);
-      }
+        for (const s of state.supports) {
+          s.x = cleanFloat(s.x * kLen);
+          s.dy = cleanFloat(s.dy * kDefl);
+        }
 
-      for (const l of state.loads) {
-        if (l.kind === "point") {
-          l.x = cleanFloat(l.x * kLen);
-          l.p = cleanFloat(l.p * kForce);
-          l.m = cleanFloat(l.m * kMom);
-        } else {
-          l.x1 = cleanFloat(l.x1 * kLen);
-          l.x2 = cleanFloat(l.x2 * kLen);
-          l.w1 = cleanFloat(l.w1 * kDist);
-          l.w2 = cleanFloat(l.w2 * kDist);
+        for (const l of state.loads) {
+          if (l.kind === "point") {
+            l.x = cleanFloat(l.x * kLen);
+            l.p = cleanFloat(l.p * kForce);
+            l.m = cleanFloat(l.m * kMom);
+          } else {
+            l.x1 = cleanFloat(l.x1 * kLen);
+            l.x2 = cleanFloat(l.x2 * kLen);
+            l.w1 = cleanFloat(l.w1 * kDist);
+            l.w2 = cleanFloat(l.w2 * kDist);
+          }
+        }
+
+        for (const h of state.hinges) {
+          h.x = cleanFloat(h.x * kLen);
+        }
+
+        for (const sec of state.sections) {
+          sec.x1 = cleanFloat(sec.x1 * kLen);
+          sec.x2 = cleanFloat(sec.x2 * kLen);
+          sec.E = cleanFloat(sec.E * kE);
+          sec.I = cleanFloat(sec.I * kI);
+        }
+
+        if (hoverX !== null) {
+          hoverX = cleanFloat(hoverX * kLen);
+        }
+        if (pinnedX !== null) {
+          pinnedX = cleanFloat(pinnedX * kLen);
+          const inp = document.getElementById("inspect-x-input");
+          if (inp) inp.value = fmtInput(pinnedX);
         }
       }
-
-      for (const h of state.hinges) {
-        h.x = cleanFloat(h.x * kLen);
-      }
-
-      for (const sec of state.sections) {
-        sec.x1 = cleanFloat(sec.x1 * kLen);
-        sec.x2 = cleanFloat(sec.x2 * kLen);
-        sec.E = cleanFloat(sec.E * kE);
-        sec.I = cleanFloat(sec.I * kI);
-      }
-
-      if (hoverX !== null) {
-        hoverX = cleanFloat(hoverX * kLen);
-      }
-      if (pinnedX !== null) {
-        pinnedX = cleanFloat(pinnedX * kLen);
-        const inp = document.getElementById("inspect-x-input");
-        if (inp) inp.value = fmtInput(pinnedX);
-      }
       state.unitSystem = targetUnit;
-      notifyTrussUnitListeners(targetUnit);
+      notifyTrussUnitListeners(targetUnit, switchMode);
     }
 
     // =========================================================================
@@ -8676,17 +8784,60 @@
     document.getElementById("reset-defaults-btn").addEventListener("click", resetBeamToNew);
     document.getElementById("new-beam-btn").addEventListener("click", resetBeamToNew);
 
-    // Unit Toggle
-    document.getElementById("unit-us-btn").addEventListener("click", function() {
+    // Unit Toggle (prompts user: Convert Values vs Keep Numbers Same)
+    let pendingUnitTarget = null;
+    function openUnitSwitchModal(targetUnit) {
+      if (state.unitSystem === targetUnit) return;
+      pendingUnitTarget = targetUnit;
+      const bd = document.getElementById("unit-switch-backdrop");
+      const titleEl = document.getElementById("unit-switch-title");
+      const msgEl = document.getElementById("unit-switch-msg");
+      const convSub = document.getElementById("unit-switch-convert-sub");
+      const keepSub = document.getElementById("unit-switch-keep-sub");
+      const toUS = targetUnit === "US";
+      if (titleEl) titleEl.textContent = toUS ? "Switch to US Customary (ft, kip)" : "Switch to Metric SI (m, kN)";
+      if (msgEl) msgEl.textContent = "Choose whether to convert your current numbers to the new unit system or keep the exact same numbers:";
+      if (convSub) convSub.textContent = toUS ? "e.g. 10 m → 32.81 ft, 50 kN → 11.24 kip" : "e.g. 10 ft → 3.05 m, 10 kip → 44.48 kN";
+      if (keepSub) keepSub.textContent = toUS ? "e.g. 10 m → 10 ft, 50 kN → 50 kip (relabel only)" : "e.g. 10 ft → 10 m, 50 kip → 50 kN (relabel only)";
+      const wasOpen = Boolean(bd && bd.classList.contains("open"));
+      if (bd) bd.classList.add("open");
+      if (!wasOpen) pushOverlayHistoryEntry("unit-switch");
+    }
+
+    function closeUnitSwitchModal(fromPopstate) {
+      pendingUnitTarget = null;
+      const bd = document.getElementById("unit-switch-backdrop");
+      const wasOpen = Boolean(bd && bd.classList.contains("open"));
+      if (bd) bd.classList.remove("open");
+      if (wasOpen) finishOverlayClose("unit-switch", fromPopstate);
+    }
+
+    function applyUnitSwitch(mode) {
+      const targetUnit = pendingUnitTarget;
+      closeUnitSwitchModal(false);
+      if (!targetUnit || state.unitSystem === targetUnit) return;
       cancelEditMode();
-      convertStateUnits("US");
-      solveAndRefresh("Switched to US Customary");
+      convertStateUnits(targetUnit, mode);
+      const unitLabel = targetUnit === "US" ? "US Customary" : "Metric SI";
+      const modeLabel = mode === "keep" ? "numbers kept" : "values converted";
+      solveAndRefresh(`Switched to ${unitLabel} (${modeLabel})`);
+    }
+
+    document.getElementById("unit-switch-convert-btn").addEventListener("click", () => applyUnitSwitch("convert"));
+    document.getElementById("unit-switch-keep-btn").addEventListener("click", () => applyUnitSwitch("keep"));
+    document.getElementById("unit-switch-cancel-btn").addEventListener("click", () => closeUnitSwitchModal(false));
+    document.getElementById("unit-switch-backdrop").addEventListener("click", function(e) {
+      if (e.target === this) closeUnitSwitchModal(false);
+    });
+
+    document.getElementById("unit-us-btn").addEventListener("click", function() {
+      if (state.unitSystem === "US") return;
+      openUnitSwitchModal("US");
     });
 
     document.getElementById("unit-si-btn").addEventListener("click", function() {
-      cancelEditMode();
-      convertStateUnits("SI");
-      solveAndRefresh("Switched to Metric SI");
+      if (state.unitSystem === "SI") return;
+      openUnitSwitchModal("SI");
     });
 
     // Presets
@@ -8777,6 +8928,8 @@
       if (projClone) projClone.classList.remove("open");
       const confirmClone = clone.querySelector("#delete-confirm-backdrop");
       if (confirmClone) confirmClone.classList.remove("open");
+      const unitSwitchClone = clone.querySelector("#unit-switch-backdrop");
+      if (unitSwitchClone) unitSwitchClone.classList.remove("open");
       const devClone = clone.querySelector("#developer-panel");
       if (devClone) devClone.classList.remove("open");
 
@@ -10806,6 +10959,10 @@
     }
 
     function isOverlayCurrentlyOpen(id) {
+      if (id === "unit-switch") {
+        const bd = document.getElementById("unit-switch-backdrop");
+        return Boolean(pendingUnitTarget || (bd && bd.classList.contains("open")));
+      }
       if (id === "delete-confirm") {
         const bd = document.getElementById("delete-confirm-backdrop");
         return Boolean(pendingConfirmCallback || (bd && bd.classList.contains("open")));
@@ -10841,6 +10998,7 @@
     }
 
     function closeOverlayById(id, fromPopstate) {
+      if (id === "unit-switch") { closeUnitSwitchModal(fromPopstate); return true; }
       if (id === "delete-confirm") { closeDeleteConfirmModal(fromPopstate); return true; }
       if (id === "pdf-modal") { closePdfPreviewModal(fromPopstate); return true; }
       if (id === "scan-modal") { closeScanBeamModal(fromPopstate); return true; }
@@ -10861,6 +11019,7 @@
         overlayHistoryStack.splice(i, 1);
       }
       const fallbackOrder = [
+        "unit-switch",
         "delete-confirm",
         "pdf-modal",
         "scan-modal",
@@ -15657,9 +15816,10 @@
     const trussThemeListeners = [];
     const trussModeListeners = [];
 
-    function notifyTrussUnitListeners(unit) {
+    function notifyTrussUnitListeners(unit, mode) {
+      const m = mode === "keep" ? "keep" : "convert";
       trussUnitListeners.forEach(cb => {
-        try { cb(unit); } catch (_e) {}
+        try { cb(unit, m); } catch (_e) {}
       });
     }
     function notifyTrussThemeListeners(theme) {

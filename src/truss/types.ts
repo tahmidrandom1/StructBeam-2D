@@ -1,4 +1,5 @@
 export type UnitSystem = 'SI' | 'US';
+export type UnitSwitchMode = 'convert' | 'keep';
 
 export type SupportType = 'pin' | 'roller_h' | 'roller_v';
 
@@ -145,7 +146,7 @@ export interface TrussPdfOptions {
 
 export interface StructBeamBridge {
   getUnitSystem: () => UnitSystem;
-  onUnitSystemChange: (cb: (u: UnitSystem) => void) => void;
+  onUnitSystemChange: (cb: (u: UnitSystem, mode: UnitSwitchMode) => void) => void;
   getTheme: () => 'light' | 'dark';
   onThemeChange: (cb: (t: 'light' | 'dark') => void) => void;
   getActiveMode: () => 'beam' | 'truss';

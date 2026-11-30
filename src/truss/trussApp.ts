@@ -11,6 +11,7 @@ import { buildTrussPdfReportCanvases } from './pdfReport';
 import { TRUSS_PRESET_LIST, convertTrussStateUnits, createTrussPreset } from './presets';
 import {
   TrussIldViewportMeta,
+  TrussJointHitTarget,
   computeTrussCanvasSize,
   renderTrussIldChart,
   renderTrussSchematic,
@@ -25,6 +26,7 @@ import {
   TrussPdfOptions,
   TrussSolveResult,
   TrussState,
+  UnitSwitchMode,
   UnitSystem,
   cleanNum,
   fmtSigned,
@@ -78,6 +80,11 @@ class TrussModuleController {
   private trussZoom = 1.0;
   private trussFitScreen = false;
   private lastFitZoom = 1.0;
+
+  // Interactive click-to-rename joint on figure
+  private jointHits: TrussJointHitTarget[] = [];
+  private hoveredJointId: number | null = null;
+  private renamingJointId: number | null = null;
 
   // Offline Saved Trusses (localStorage)
   private readonly savedStorageKey = 'structbeam_saved_trusses_v1';
@@ -243,9 +250,22 @@ class TrussModuleController {
           </div>
         </div>
 
+        <!-- Inline Joint Rename Bar (opens when clicking any joint or joint label on the figure) -->
+        <div class="truss-joint-rename-bar" id="truss-joint-rename-bar" style="display:none">
+          <form class="truss-joint-rename-form" id="truss-joint-rename-form">
+            <span class="truss-joint-rename-title">Rename Joint</span>
+            <span class="truss-joint-rename-coords mono" id="truss-joint-rename-coords"></span>
+            <input type="text" id="truss-joint-rename-inp" class="field-input mono truss-joint-rename-inp" maxlength="10" placeholder="e.g. A, B, J1" required />
+            <div class="truss-joint-rename-actions">
+              <button type="submit" class="btn btn-primary btn-sm">Save Name</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="truss-joint-rename-cancel">Cancel</button>
+            </div>
+          </form>
+        </div>
+
         <!-- Horizontally Scrollable Spacious Truss Schematic Canvas -->
         <div class="truss-canvas-scroll" id="truss-view-canvas-wrap">
-          <canvas id="truss-schematic-canvas" class="truss-canvas-main"></canvas>
+          <canvas id="truss-schematic-canvas" class="truss-canvas-main" title="Click any joint on the figure to rename it"></canvas>
         </div>
       </section>
 
@@ -573,6 +593,7 @@ class TrussModuleController {
                     <th>Joints</th>
                     <th class="num">Length (<span class="truss-u-len">m</span>)</th>
                     <th class="num">Axial N (<span class="truss-u-force">kN</span>)</th>
+                    <th>From &rarr; To</th>
                     <th>State</th>
                     <th class="num">Stress σ (<span class="truss-u-stress">MPa</span>)</th>
                     <th class="num">ΔL (<span class="truss-u-disp">mm</span>)</th>
@@ -1318,6 +1339,86 @@ class TrussModuleController {
       { passive: true }
     );
 
+    // Interactive click-to-rename joint on the Truss Figure canvas
+    const schemCanvas = this.root.querySelector<HTMLCanvasElement>('#truss-schematic-canvas')!;
+    const findHitJoint = (clientX: number, clientY: number): TrussJointHitTarget | null => {
+      if (this.jointHits.length === 0) return null;
+      const rect = schemCanvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      let best: TrussJointHitTarget | null = null;
+      let bestDist = Infinity;
+      for (const hit of this.jointHits) {
+        const dNode = Math.hypot(x - hit.cx, y - hit.cy);
+        if (dNode <= 18 && dNode < bestDist) {
+          best = hit;
+          bestDist = dNode;
+        }
+        if (hit.labelX !== undefined && hit.labelY !== undefined) {
+          if (Math.abs(x - hit.labelX) <= 24 && Math.abs(y - hit.labelY) <= 14) {
+            const dLbl = Math.hypot(x - hit.labelX, y - hit.labelY);
+            if (dLbl < bestDist) {
+              best = hit;
+              bestDist = dLbl;
+            }
+          }
+        }
+      }
+      return best;
+    };
+
+    schemCanvas.addEventListener('mousemove', (e) => {
+      const hit = findHitJoint(e.clientX, e.clientY);
+      const nextId = hit ? hit.id : null;
+      schemCanvas.style.cursor = hit ? 'pointer' : 'default';
+      if (nextId !== this.hoveredJointId) {
+        this.hoveredJointId = nextId;
+        this.renderCanvases();
+      }
+    });
+
+    schemCanvas.addEventListener('mouseleave', () => {
+      schemCanvas.style.cursor = 'default';
+      if (this.hoveredJointId !== null) {
+        this.hoveredJointId = null;
+        this.renderCanvases();
+      }
+    });
+
+    schemCanvas.addEventListener('click', (e) => {
+      const hit = findHitJoint(e.clientX, e.clientY);
+      if (!hit) return;
+      this.openJointRenameBar(hit.id);
+    });
+
+    this.root.querySelector<HTMLFormElement>('#truss-joint-rename-form')!.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (this.renamingJointId === null) return;
+      const inp = this.root.querySelector<HTMLInputElement>('#truss-joint-rename-inp')!;
+      const nextName = inp.value.trim();
+      if (!nextName) {
+        window.__structBeamBridge?.showToast('Enter a joint name');
+        return;
+      }
+      const joint = this.state.joints.find((j) => j.id === this.renamingJointId);
+      if (joint) {
+        joint.label = nextName;
+        // Ensure Joint IDs are visible so the renamed joint shows immediately on the figure
+        if (!this.showJointIds) {
+          this.showJointIds = true;
+          const chk = this.root.querySelector<HTMLInputElement>('#truss-chk-joints');
+          if (chk) chk.checked = true;
+        }
+        window.__structBeamBridge?.showToast(`Renamed joint to "${nextName}"`);
+      }
+      this.closeJointRenameBar();
+      this.recomputeAndRender();
+    });
+
+    this.root.querySelector('#truss-joint-rename-cancel')!.addEventListener('click', () => {
+      this.closeJointRenameBar();
+    });
+
     window.addEventListener('resize', () => {
       if (window.__structBeamBridge?.getActiveMode() === 'truss') {
         requestAnimationFrame(() => this.renderCanvases());
@@ -1325,14 +1426,41 @@ class TrussModuleController {
     });
   }
 
+  private openJointRenameBar(jointId: number): void {
+    const joint = this.state.joints.find((j) => j.id === jointId);
+    if (!joint) return;
+    this.renamingJointId = jointId;
+    const bar = this.root.querySelector<HTMLElement>('#truss-joint-rename-bar');
+    const coordsEl = this.root.querySelector<HTMLElement>('#truss-joint-rename-coords');
+    const inp = this.root.querySelector<HTMLInputElement>('#truss-joint-rename-inp');
+    const u = TRUSS_UNITS[this.unitSystem];
+    if (coordsEl) {
+      coordsEl.textContent = `(${fmtVal(joint.x, 2)}, ${fmtVal(joint.y, 2)}) ${u.len}`;
+    }
+    if (bar) bar.style.display = 'flex';
+    if (inp) {
+      inp.value = joint.label;
+      inp.focus();
+      inp.select();
+    }
+  }
+
+  private closeJointRenameBar(): void {
+    this.renamingJointId = null;
+    const bar = this.root.querySelector<HTMLElement>('#truss-joint-rename-bar');
+    if (bar) bar.style.display = 'none';
+  }
+
   private bindBridgeEvents(): void {
     const bridge = window.__structBeamBridge;
     if (!bridge) return;
 
-    bridge.onUnitSystemChange((nextUnit) => {
+    bridge.onUnitSystemChange((nextUnit, mode: UnitSwitchMode) => {
       if (nextUnit === this.unitSystem) return;
       const prev = this.unitSystem;
-      this.state = convertTrussStateUnits(this.state, prev, nextUnit);
+      if (mode !== 'keep') {
+        this.state = convertTrussStateUnits(this.state, prev, nextUnit);
+      }
       this.unitSystem = nextUnit;
       this.ildProbeX = null;
       this.recomputeAndRender();
@@ -1444,6 +1572,7 @@ class TrussModuleController {
     this.editingMemberId = null;
     this.editingSupportId = null;
     this.editingLoadId = null;
+    this.closeJointRenameBar();
     this.resetJointForm();
     this.resetMemberForm();
     this.resetSupportForm();
@@ -2022,7 +2151,7 @@ class TrussModuleController {
 
     if (!r.stable) {
       rxnBody.innerHTML = `<tr><td colspan="5" class="truss-empty-cell">Resolve stability to view reactions.</td></tr>`;
-      memBody.innerHTML = `<tr><td colspan="7" class="truss-empty-cell">Resolve stability to view member forces.</td></tr>`;
+      memBody.innerHTML = `<tr><td colspan="8" class="truss-empty-cell">Resolve stability to view member forces.</td></tr>`;
       dispBody.innerHTML = `<tr><td colspan="5" class="truss-empty-cell">Resolve stability to view displacements.</td></tr>`;
       return;
     }
@@ -2060,6 +2189,7 @@ class TrussModuleController {
         <td class="mono">${escHtml(m.startLabel)}–${escHtml(m.endLabel)}</td>
         <td class="num mono">${fmtVal(m.length, 2)}</td>
         <td class="num mono ${cls}"><strong>${fmtSigned(m.axialForce, 2)}</strong></td>
+        <td class="mono">From <strong>${escHtml(m.startLabel)}</strong> to <strong>${escHtml(m.endLabel)}</strong></td>
         <td class="${cls}">${stateText}</td>
         <td class="num mono">${fmtSigned(m.stress, 2)}</td>
         <td class="num mono">${fmtSigned(m.elongation, 3)}</td>
@@ -2125,9 +2255,83 @@ class TrussModuleController {
     if (chev) chev.innerHTML = this.savedTrayOpen ? '&#9652;' : '&#9662;';
   }
 
+  private computeTrussSignature(
+    st: TrussState,
+    unit: UnitSystem,
+    loadedJointIds: number[],
+    ildQueue: TrussIldTarget[]
+  ): string {
+    const jMap = new Map(st.joints.map((j) => [j.id, j]));
+    const joints = [...st.joints]
+      .sort((a, b) => a.x - b.x || a.y - b.y || a.label.localeCompare(b.label))
+      .map((j) => [j.label.trim(), cleanNum(j.x, 4), cleanNum(j.y, 4)]);
+    const members = st.members
+      .map((m) => {
+        const js = jMap.get(m.startId);
+        const je = jMap.get(m.endId);
+        const a = js ? `${cleanNum(js.x, 4)},${cleanNum(js.y, 4)}` : String(m.startId);
+        const b = je ? `${cleanNum(je.x, 4)},${cleanNum(je.y, 4)}` : String(m.endId);
+        const pair = a <= b ? `${a}|${b}` : `${b}|${a}`;
+        return [m.label.trim(), pair, m.customE ?? null, m.customA ?? null];
+      })
+      .sort((x, y) => String(x[1]).localeCompare(String(y[1])));
+    const supports = st.supports
+      .map((s) => {
+        const j = jMap.get(s.jointId);
+        const coord = j ? `${cleanNum(j.x, 4)},${cleanNum(j.y, 4)}` : String(s.jointId);
+        return [coord, s.type];
+      })
+      .sort((x, y) => String(x[0]).localeCompare(String(y[0])));
+    const loads = st.loads
+      .map((l) => {
+        const j = jMap.get(l.jointId);
+        const coord = j ? `${cleanNum(j.x, 4)},${cleanNum(j.y, 4)}` : String(l.jointId);
+        return [coord, cleanNum(l.fx, 3), cleanNum(l.fy, 3)];
+      })
+      .sort((x, y) => String(x[0]).localeCompare(String(y[0])));
+    const pathCoords = loadedJointIds.map((id) => {
+      const j = jMap.get(id);
+      return j ? `${cleanNum(j.x, 4)},${cleanNum(j.y, 4)}` : String(id);
+    });
+    const queueKeys = ildQueue.map((t) => serializeIldTarget(t));
+    return JSON.stringify({
+      unit,
+      defaultE: cleanNum(st.defaultE, 3),
+      defaultA: cleanNum(st.defaultA, 3),
+      joints,
+      members,
+      supports,
+      loads,
+      pathCoords,
+      queueKeys,
+    });
+  }
+
   private saveCurrentTruss(): void {
     if (this.state.joints.length === 0) {
       window.__structBeamBridge?.showToast('Add members before saving');
+      return;
+    }
+
+    const currentSig = this.computeTrussSignature(
+      this.state,
+      this.unitSystem,
+      this.loadedJointIds,
+      this.ildQueue
+    );
+    const duplicate = this.savedTrusses.find(
+      (rec) =>
+        this.computeTrussSignature(
+          rec.state,
+          rec.unitSystem,
+          rec.loadedJointIds || [],
+          rec.ildQueue || []
+        ) === currentSig
+    );
+    if (duplicate) {
+      this.savedTrayOpen = true;
+      this.syncSavedTrayVisibility();
+      window.__structBeamBridge?.showToast(`Truss is already saved as "${duplicate.name}"`);
       return;
     }
 
@@ -2295,7 +2499,7 @@ class TrussModuleController {
       const hintEl = this.root.querySelector<HTMLElement>('#truss-scroll-hint');
       if (hintEl) hintEl.style.display = size.scrollable ? '' : 'none';
 
-      const { deformMultiplier } = renderTrussSchematic(schemCanvas, this.state, this.result, {
+      const { deformMultiplier, jointHits } = renderTrussSchematic(schemCanvas, this.state, this.result, {
         unitSystem: this.unitSystem,
         showJointIds: this.showJointIds,
         showMemberIds: this.showMemberIds,
@@ -2306,12 +2510,14 @@ class TrussModuleController {
         showGridCoords: this.showGridCoords,
         showDeformed: this.showDeformed,
         deformSlider: this.deformSlider,
+        hoveredJointId: this.hoveredJointId,
         ildTarget: showIldOverlayOnFigure ? this.ildTarget : null,
         loadedJointIds: showIldOverlayOnFigure ? this.loadedJointIds : undefined,
         ildProbeX: showIldOverlayOnFigure ? this.ildProbeX : null,
         ildResult: showIldOverlayOnFigure ? this.ildResult : null,
         showLegendOnCanvas: false,
       });
+      this.jointHits = jointHits;
       const multEl = this.root.querySelector('#truss-deform-mult');
       if (multEl) {
         multEl.textContent =
