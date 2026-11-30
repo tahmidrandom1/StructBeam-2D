@@ -1,4 +1,9 @@
 import {
+  buildJointFbdData,
+  generateTrussHandCalc,
+  renderJointFbdCanvas,
+} from './handCalc';
+import {
   buildIldTargetOptions,
   computeTrussIld,
   detectBottomChordJointIds,
@@ -7,11 +12,25 @@ import {
   parseIldTarget,
   serializeIldTarget,
 } from './ild';
+import {
+  MOVING_VEHICLE_PRESETS,
+  MovingLoadDirection,
+  MovingLoadEnvelopeResult,
+  MovingLoadEval,
+  buildOffsetsFromSpacings,
+  computeTrussMovingLoadEnvelope,
+  evaluateTrussMovingVehicle,
+  getPresetRowsForUnit,
+} from './movingLoad';
 import { buildTrussPdfReportCanvases } from './pdfReport';
 import { TRUSS_PRESET_LIST, convertTrussStateUnits, createTrussPreset } from './presets';
 import {
+  TrussConnectPreview,
+  TrussIldMovingLoadOverlay,
   TrussIldViewportMeta,
   TrussJointHitTarget,
+  TrussMemberHitTarget,
+  TrussMirrorLinePreview,
   computeTrussCanvasSize,
   renderTrussIldChart,
   renderTrussSchematic,
@@ -37,7 +56,7 @@ import {
 
 type WorkspaceSection = 'model' | 'ild' | 'results';
 type ModelingTab = 'members' | 'joints' | 'supports' | 'loads' | 'material';
-type ResultsTab = 'members' | 'reactions' | 'displacements';
+type ResultsTab = 'members' | 'reactions' | 'displacements' | 'handcalc' | 'fbd';
 type MemberInputMode = 'coords' | 'angle' | 'slope';
 
 function escHtml(s: string): string {
@@ -81,10 +100,22 @@ class TrussModuleController {
   private trussFitScreen = false;
   private lastFitZoom = 1.0;
 
-  // Interactive click-to-rename joint on figure
+  // Interactive click-to-rename joint & Geometry Helper member selection on figure
   private jointHits: TrussJointHitTarget[] = [];
+  private memberHits: TrussMemberHitTarget[] = [];
   private hoveredJointId: number | null = null;
+  private hoveredMemberId: number | null = null;
   private renamingJointId: number | null = null;
+  private selectedHelperMemberIds: Set<number> = new Set();
+  private mirrorModeOpen = false;
+  private mirrorAxisType: 'vertical' | 'horizontal' | 'line' = 'vertical';
+  private mirrorAxisVal = 0;
+  private mirrorP1: { x: number; y: number } | null = null;
+  private mirrorP2: { x: number; y: number } | null = null;
+  private mirrorPickNext: 1 | 2 = 1;
+  private connectMode = false;
+  private connectStartJointId: number | null = null;
+  private connectCursorPx: { x: number; y: number } | null = null;
 
   // Offline Saved Trusses (localStorage)
   private readonly savedStorageKey = 'structbeam_saved_trusses_v1';
@@ -108,6 +139,30 @@ class TrussModuleController {
   private ildProbeX: number | null = null;
   private ildPathMode: 'bottom' | 'top' | 'custom' = 'bottom';
 
+  // Undo / Redo snapshot stacks (UX Option 4)
+  private undoStack: string[] = [];
+  private redoStack: string[] = [];
+  private lastRecordedStateSig = '';
+  private suppressHistoryPush = false;
+
+  // Interactive Joint FBD Inspector (Option 5)
+  private selectedFbdJointId: number | null = null;
+
+  // Moving Vehicle Envelope state for Truss ILD (Option 2)
+  private movingLoadOpen = false;
+  private movingPresetKey = 'hl93';
+  private movingAxleRows: Array<{ load: number; spacing: number }> = [];
+  private movingDirection: MovingLoadDirection = 'both';
+  private movingEnvelope: MovingLoadEnvelopeResult | null = null;
+  private movingActiveEval: MovingLoadEval | null = null;
+  private movingLeadX: number | null = null;
+  private movingPlayDir: 'ltr' | 'rtl' = 'ltr';
+  private movingPlaying = false;
+  private movingRafId: number | null = null;
+  private movingAnimStartTs = 0;
+  private movingTraceCurve: Array<{ x: number; response: number }> = [];
+  private geomToolsOpen = false;
+
   // Edit-row state for inventory forms
   private editingJointId: number | null = null;
   private editingMemberId: number | null = null;
@@ -121,6 +176,7 @@ class TrussModuleController {
     members: true,
     displacements: true,
     ild: true,
+    handCalc: true,
   };
 
   constructor(root: HTMLElement) {
@@ -132,6 +188,7 @@ class TrussModuleController {
     this.ildTarget = this.pickDefaultIldTarget();
     this.result = solveTruss(this.state, this.unitSystem);
     this.savedTrusses = this.loadSavedTrussesFromStorage();
+    this.movingAxleRows = getPresetRowsForUnit(this.movingPresetKey, this.unitSystem);
 
     this.mountSkeleton();
     this.bindStaticEvents();
@@ -159,29 +216,14 @@ class TrussModuleController {
       (p) => `<option value="${escHtml(p.key)}">${escHtml(p.name)}</option>`
     ).join('');
 
-    this.root.innerHTML = `
-      <!-- 1. COMPACT TOP PRESET BAR -->
-      <div class="truss-topbar-strip panel">
-        <div class="truss-strip-left">
-          <div class="truss-preset-group">
-            <label class="truss-inline-lbl" for="truss-preset-select">Preset</label>
-            <select id="truss-preset-select" class="select-control truss-preset-select" aria-label="Load Truss Preset">
-              ${presetOptionsHtml}
-            </select>
-          </div>
-          <button type="button" class="btn btn-ghost btn-sm" id="truss-custom-btn" title="Start a blank custom truss built by coordinates">New Custom</button>
-        </div>
-        <div class="truss-strip-right">
-          <button type="button" class="btn btn-primary btn-sm" id="truss-save-btn" title="Save current truss offline">Save</button>
-          <button type="button" class="btn btn-ghost btn-sm" id="truss-saved-toggle-btn" aria-expanded="false" title="Open saved trusses">
-            <span>Saved (<span id="truss-saved-count">0</span>)</span>
-            <span id="truss-saved-chev" aria-hidden="true">&#9662;</span>
-          </button>
-          <button type="button" class="btn btn-ghost btn-sm" id="truss-reset-btn" title="Reset active truss">Reset</button>
-        </div>
-      </div>
+    const topbarPresetSel = document.getElementById('truss-preset-select') as HTMLSelectElement | null;
+    if (topbarPresetSel) {
+      topbarPresetSel.innerHTML = presetOptionsHtml;
+      topbarPresetSel.value = this.state.presetKey;
+    }
 
-      <!-- Collapsible Offline Saved Trusses Tray -->
+    this.root.innerHTML = `
+      <!-- Collapsible Offline Saved Trusses Tray (toggled via Project ▾ menu) -->
       <div class="panel truss-saved-tray" id="truss-saved-tray" style="display:none">
         <div class="truss-saved-tray-inner" id="truss-saved-list"></div>
       </div>
@@ -269,28 +311,60 @@ class TrussModuleController {
         </div>
       </section>
 
-      <!-- 3. CLEAN SINGLE-FOCUS SECTION SWITCHER -->
-      <div class="truss-section-bar" role="tablist" aria-label="Truss workspace sections">
-        <div class="segmented truss-section-seg">
-          <button type="button" class="seg-btn active" role="tab" data-truss-section="model">Edit Model</button>
-          <button type="button" class="seg-btn" role="tab" data-truss-section="ild">Influence Line (ILD)</button>
-          <button type="button" class="seg-btn" role="tab" data-truss-section="results">Results</button>
-        </div>
-      </div>
-
       <!-- SECTION A: EDIT MODEL -->
       <section class="panel truss-card truss-section-pane active" id="truss-pane-model">
-        <div class="truss-tab-bar" role="tablist" aria-label="Truss modeling tabs">
-          <button type="button" class="tab-btn active" role="tab" data-truss-tab="members">Members</button>
-          <button type="button" class="tab-btn" role="tab" data-truss-tab="joints">Joints</button>
-          <button type="button" class="tab-btn" role="tab" data-truss-tab="supports">Supports</button>
-          <button type="button" class="tab-btn" role="tab" data-truss-tab="loads">Loads</button>
-          <button type="button" class="tab-btn" role="tab" data-truss-tab="material">Material</button>
+        <div class="truss-tab-bar-shell">
+          <div class="truss-tab-bar" role="tablist" aria-label="Truss modeling tabs">
+            <button type="button" class="tab-btn active" role="tab" data-truss-tab="members">Members</button>
+            <button type="button" class="tab-btn" role="tab" data-truss-tab="joints">Joints</button>
+            <button type="button" class="tab-btn" role="tab" data-truss-tab="supports">Supports</button>
+            <button type="button" class="tab-btn" role="tab" data-truss-tab="loads">Loads</button>
+            <button type="button" class="tab-btn" role="tab" data-truss-tab="material">Material</button>
+          </div>
+          <div class="truss-undo-group" role="group" aria-label="Edit tools">
+            <button type="button" class="btn btn-ghost btn-sm truss-undo-btn truss-connect-btn" id="truss-connect-btn" aria-pressed="false" title="Click one joint then another on the diagram to create a member automatically" style="display:none">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="5" cy="19" r="3"></circle>
+                <circle cx="19" cy="5" r="3"></circle>
+                <line x1="7.2" y1="16.8" x2="16.8" y2="7.2"></line>
+              </svg>
+              <span id="truss-connect-lbl">Connect Joints</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm truss-undo-btn" id="truss-tools-toggle-btn" aria-expanded="false" title="Mirror Symmetry & Repeat Panel tools" style="display:none">
+              <span>Tools</span>
+              <span id="truss-tools-chev" aria-hidden="true">&#9662;</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm truss-undo-btn" id="truss-undo-btn" disabled title="Undo last edit (Ctrl+Z)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 14 4 9 9 4"></polyline>
+                <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+              </svg>
+              <span>Undo</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm truss-undo-btn" id="truss-redo-btn" disabled title="Redo edit (Ctrl+Y)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 14 20 9 15 4"></polyline>
+                <path d="M4 20v-7a4 4 0 0 1 4-4h12"></path>
+              </svg>
+              <span>Redo</span>
+            </button>
+          </div>
         </div>
 
         <div class="panel-body">
           <!-- Members Tab (Primary Custom Builder: Coordinates | Length & Angle | Slope) -->
           <div id="truss-tab-members" class="truss-tab-pane active">
+            <!-- Guided Empty-State (shown when custom truss is blank) -->
+            <div class="truss-empty-guide" id="truss-empty-guide" style="display:none">
+              <div class="truss-empty-guide-text">
+                <strong>Quick Start</strong>
+              </div>
+              <div class="truss-empty-guide-actions">
+                <button type="button" class="btn btn-ghost btn-sm" id="truss-seed-tri-btn">+ 1-Bay Triangle</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="truss-seed-rect-btn">+ 1-Bay Truss Panel</button>
+              </div>
+            </div>
+
             <div class="truss-member-builder-top">
               <div class="segmented truss-member-mode-seg" role="group" aria-label="Member definition mode">
                 <button type="button" class="seg-btn active" data-member-mode="coords">Coordinates (x, y)</button>
@@ -366,10 +440,8 @@ class TrussModuleController {
               </div>
             </form>
 
-            <!-- Live calculated endpoint, length, angle & slope preview -->
-            <div class="truss-member-preview mono" id="truss-m-live-preview">
-              Enter End (x₂, y₂) — matching joints connect automatically.
-            </div>
+            <!-- Live calculated endpoint, length, angle & slope preview (only shown when values entered) -->
+            <div class="truss-member-preview mono" id="truss-m-live-preview" style="display:none"></div>
 
             <!-- Quick 1-tap existing joint picker -->
             <div class="truss-quick-joints-bar" id="truss-quick-joints-bar" style="display:none">
@@ -379,6 +451,75 @@ class TrussModuleController {
                 <button type="button" class="seg-btn" data-quick-fill="end">End</button>
               </div>
               <div class="truss-quick-joints-chips" id="truss-quick-joints-chips"></div>
+            </div>
+
+            <!-- Quick Geometry Helpers: Select Members, Repeat Selected & Mirror Symmetry -->
+            <div class="truss-geom-helpers" id="truss-geom-helpers" style="display:none">
+              <div class="truss-geom-row">
+                <span class="truss-inline-lbl">Select Members:</span>
+                <span class="truss-sel-count mono" id="truss-sel-count">0 selected</span>
+                <button type="button" class="btn btn-ghost btn-sm truss-mini-act-btn" id="truss-sel-all-btn" title="Select all members">All</button>
+                <button type="button" class="btn btn-ghost btn-sm truss-mini-act-btn" id="truss-sel-clear-btn" title="Clear member selection">Clear</button>
+                <div class="truss-sel-chips" id="truss-sel-chips"></div>
+              </div>
+
+              <div class="truss-geom-row">
+                <div class="truss-repeat-inline">
+                  <label class="truss-inline-lbl" for="truss-repeat-dx">Repeat Δx:</label>
+                  <input type="number" step="any" id="truss-repeat-dx" class="field-input mono truss-repeat-inp" placeholder="Auto" />
+                  <label class="truss-inline-lbl" for="truss-repeat-dy">Δy:</label>
+                  <input type="number" step="any" id="truss-repeat-dy" class="field-input mono truss-repeat-inp" placeholder="0" value="0" />
+                  <label class="truss-inline-lbl" for="truss-repeat-copies">&times;</label>
+                  <select id="truss-repeat-copies" class="select-control truss-repeat-sel" aria-label="Number of copies">
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                    <option value="7">7</option>
+                    <option value="8">8</option>
+                  </select>
+                  <button type="button" class="btn btn-ghost btn-sm truss-helper-btn" id="truss-repeat-btn" title="Repeat only the selected members by (Δx, Δy)">
+                    <span>&#8862; Repeat Selected</span>
+                  </button>
+                </div>
+
+                <button type="button" class="btn btn-ghost btn-sm truss-helper-btn" id="truss-mirror-btn" aria-expanded="false" title="Choose a mirror line to mirror selected members in any direction">
+                  <span>&#8644; Mirror Symmetry</span>
+                </button>
+              </div>
+
+              <!-- Mirror Axis Chooser (shown after clicking Mirror Symmetry) -->
+              <div class="truss-mirror-panel" id="truss-mirror-panel" style="display:none">
+                <span class="truss-inline-lbl">Mirror:</span>
+                <div class="segmented truss-mirror-seg" role="group" aria-label="Mirror axis type">
+                  <button type="button" class="seg-btn active" data-mirror-axis="vertical">Vertical (x)</button>
+                  <button type="button" class="seg-btn" data-mirror-axis="horizontal">Horizontal (y)</button>
+                  <button type="button" class="seg-btn" data-mirror-axis="line">2-Point Line</button>
+                </div>
+
+                <div class="truss-mirror-inputs" id="truss-mirror-single-wrap">
+                  <label class="truss-inline-lbl mono" id="truss-mirror-val-lbl" for="truss-mirror-val">x =</label>
+                  <input type="number" step="any" id="truss-mirror-val" class="field-input mono truss-repeat-inp" value="0" />
+                </div>
+
+                <div class="truss-mirror-inputs" id="truss-mirror-line-wrap" style="display:none">
+                  <span class="truss-inline-lbl mono">P1:</span>
+                  <input type="number" step="any" id="truss-mirror-x1" class="field-input mono truss-mirror-pt-inp" placeholder="x1" />
+                  <input type="number" step="any" id="truss-mirror-y1" class="field-input mono truss-mirror-pt-inp" placeholder="y1" />
+                  <span class="truss-inline-lbl mono">P2:</span>
+                  <input type="number" step="any" id="truss-mirror-x2" class="field-input mono truss-mirror-pt-inp" placeholder="x2" />
+                  <input type="number" step="any" id="truss-mirror-y2" class="field-input mono truss-mirror-pt-inp" placeholder="y2" />
+                </div>
+
+                <span class="truss-mirror-hint" id="truss-mirror-hint">Tap any joint on diagram to set mirror</span>
+
+                <div class="truss-mirror-actions">
+                  <button type="button" class="btn btn-primary btn-sm" id="truss-mirror-apply-btn">Apply Mirror</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="truss-mirror-cancel-btn">Cancel</button>
+                </div>
+              </div>
             </div>
 
             <div class="truss-inv-wrap">
@@ -531,7 +672,7 @@ class TrussModuleController {
         <div class="panel-header truss-ild-header">
           <div>
             <h2 class="panel-title">Influence Line Diagram</h2>
-            <p class="panel-subtitle" id="truss-ild-subtitle">Unit downward load moving along loaded joints</p>
+            <p class="panel-subtitle" id="truss-ild-subtitle" style="display:none"></p>
           </div>
           <div class="truss-ild-target-wrap">
             <label class="truss-inline-lbl" for="truss-ild-target">Response</label>
@@ -557,7 +698,7 @@ class TrussModuleController {
 
         <div class="truss-ild-footer">
           <div class="truss-ild-stats" id="truss-ild-stats"></div>
-          <div class="truss-ild-probe mono" id="truss-ild-probe">Hover chart to inspect ordinates</div>
+          <div class="truss-ild-probe mono" id="truss-ild-probe"></div>
         </div>
 
         <!-- Multi-ILD Export Queue -->
@@ -573,14 +714,16 @@ class TrussModuleController {
         </div>
       </section>
 
-      <!-- SECTION C: RESULTS (Single crisp table at a time) -->
+      <!-- SECTION C: RESULTS (Member Forces | Reactions | Displacements | Step-by-Step | Joint FBD) -->
       <section class="panel truss-card truss-section-pane" id="truss-pane-results">
         <div class="panel-header truss-results-header">
           <div class="truss-results-summary mono" id="truss-results-summary"></div>
-          <div class="segmented" role="group" aria-label="Select results table">
+          <div class="segmented truss-res-seg" role="group" aria-label="Select results view">
             <button type="button" class="seg-btn active" data-truss-res-tab="members">Member Forces</button>
             <button type="button" class="seg-btn" data-truss-res-tab="reactions">Reactions</button>
             <button type="button" class="seg-btn" data-truss-res-tab="displacements">Displacements</button>
+            <button type="button" class="seg-btn" data-truss-res-tab="handcalc">Step-by-Step</button>
+            <button type="button" class="seg-btn" data-truss-res-tab="fbd">Joint FBD</button>
           </div>
         </div>
         <div class="panel-body">
@@ -614,6 +757,7 @@ class TrussModuleController {
                     <th class="num">Coords (<span class="truss-u-len">m</span>)</th>
                     <th class="num">Rx (<span class="truss-u-force">kN</span>)</th>
                     <th class="num">Ry (<span class="truss-u-force">kN</span>)</th>
+                    <th class="num">FBD</th>
                   </tr>
                 </thead>
                 <tbody id="truss-res-reactions-tbody"></tbody>
@@ -631,10 +775,53 @@ class TrussModuleController {
                     <th class="num">ux (<span class="truss-u-disp">mm</span>)</th>
                     <th class="num">uy (<span class="truss-u-disp">mm</span>)</th>
                     <th class="num">|u| (<span class="truss-u-disp">mm</span>)</th>
+                    <th class="num">FBD</th>
                   </tr>
                 </thead>
                 <tbody id="truss-res-disp-tbody"></tbody>
               </table>
+            </div>
+          </div>
+
+          <!-- Step-by-Step Hand Calculation Solver (Exam & Homework Mode) -->
+          <div class="truss-res-block" data-res-block="handcalc" style="display:none">
+            <div class="truss-hc-top">
+              <div class="truss-hc-top-text">
+                <strong>Step-by-Step Hand Calculation</strong>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="truss-hc-export-pdf-btn">Export Steps PDF</button>
+            </div>
+            <div class="truss-hc-list" id="truss-hc-list"></div>
+          </div>
+
+          <!-- Interactive Joint Free-Body Diagram (FBD) Inspector -->
+          <div class="truss-res-block" data-res-block="fbd" style="display:none">
+            <div class="truss-fbd-picker-row">
+              <span class="truss-inline-lbl">Inspect Joint:</span>
+              <div class="truss-fbd-chips" id="truss-fbd-chips"></div>
+            </div>
+            <div class="truss-fbd-grid">
+              <div class="truss-fbd-canvas-box">
+                <canvas id="truss-fbd-canvas" class="truss-fbd-canvas"></canvas>
+              </div>
+              <div class="truss-fbd-table-box">
+                <div class="truss-table-scroll">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Vector</th>
+                        <th>Dir / State</th>
+                        <th class="num">θ (°)</th>
+                        <th class="num">cos θ</th>
+                        <th class="num">sin θ</th>
+                        <th class="num">Fx (<span class="truss-u-force">kN</span>)</th>
+                        <th class="num">Fy (<span class="truss-u-force">kN</span>)</th>
+                      </tr>
+                    </thead>
+                    <tbody id="truss-fbd-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -644,18 +831,36 @@ class TrussModuleController {
 
   private setActiveSection(sec: WorkspaceSection): void {
     this.activeSection = sec;
-    this.root.querySelectorAll<HTMLButtonElement>('[data-truss-section]').forEach((b) => {
-      b.classList.toggle('active', b.dataset.trussSection === sec);
-    });
+    if (sec !== 'ild') this.stopMovingLoadAnim();
     this.root.querySelectorAll<HTMLElement>('.truss-section-pane').forEach((pane) => {
       pane.classList.toggle('active', pane.id === `truss-pane-${sec}`);
     });
     document.querySelectorAll<HTMLButtonElement>('[data-truss-nav]').forEach((b) => {
       b.classList.toggle('active', b.dataset.trussNav === sec);
     });
-    if (sec === 'ild') {
+    if (sec === 'ild' || (sec === 'results' && this.activeResultsTab === 'fbd')) {
       requestAnimationFrame(() => this.renderCanvases());
     }
+  }
+
+  private setActiveResultsTab(tab: ResultsTab): void {
+    this.activeResultsTab = tab;
+    this.root.querySelectorAll('[data-truss-res-tab]').forEach((b) => {
+      b.classList.toggle('active', (b as HTMLElement).dataset.trussResTab === tab);
+    });
+    this.root.querySelectorAll<HTMLElement>('[data-res-block]').forEach((blk) => {
+      blk.style.display = blk.dataset.resBlock === tab ? 'block' : 'none';
+    });
+    if (tab === 'fbd') {
+      requestAnimationFrame(() => this.renderJointFbdInspector());
+    }
+  }
+
+  private inspectJointFbd(jointId: number): void {
+    this.selectedFbdJointId = jointId;
+    this.setActiveSection('results');
+    this.setActiveResultsTab('fbd');
+    this.renderJointFbdInspector();
   }
 
   private setActiveTab(tab: ModelingTab): void {
@@ -768,19 +973,15 @@ class TrussModuleController {
     const resolved = this.resolveMemberEndpoints();
     if (!resolved) {
       el.classList.remove('warn');
-      if (this.memberInputMode === 'coords') {
-        el.textContent = 'Enter End (x₂, y₂) — matching joints connect automatically.';
-      } else if (this.memberInputMode === 'angle') {
-        el.textContent = 'Enter Length L and Angle θ° (0° = right, 90° = up, −90° = down).';
-      } else {
-        el.textContent = 'Enter horizontal Run Δx and vertical Rise Δy from Start (x₁, y₁).';
-      }
+      el.style.display = 'none';
+      el.textContent = '';
       return;
     }
 
+    el.style.display = '';
     if (resolved.length <= 1e-4) {
       el.classList.add('warn');
-      el.textContent = 'Start and End coordinates are identical (zero-length member).';
+      el.textContent = 'Start and End coordinates are identical.';
       return;
     }
 
@@ -792,7 +993,7 @@ class TrussModuleController {
     const fmtC = (v: number) => fmtVal(v, 2).replace(/\.00$/, '');
     el.innerHTML = `
       <span><strong>${escHtml(j1Tag)}</strong> (${fmtC(resolved.x1)}, ${fmtC(resolved.y1)}) &rarr; <strong>${escHtml(j2Tag)}</strong> (${fmtC(resolved.x2)}, ${fmtC(resolved.y2)})</span>
-      <span>L = <strong>${fmtVal(resolved.length, 2)} ${escHtml(u.len)}</strong> · θ = <strong>${fmtVal(resolved.angleDeg, 1)}°</strong> · Δ(${fmtSigned(resolved.dx, 2).replace(/\.00$/, '')}, ${fmtSigned(resolved.dy, 2).replace(/\.00$/, '')})</span>
+      <span>L = <strong>${fmtVal(resolved.length, 2)} ${escHtml(u.len)}</strong> · θ = <strong>${fmtVal(resolved.angleDeg, 1)}°</strong></span>
     `;
   }
 
@@ -877,34 +1078,35 @@ class TrussModuleController {
   }
 
   private bindStaticEvents(): void {
-    // Preset dropdown
-    const presetSel = this.root.querySelector<HTMLSelectElement>('#truss-preset-select')!;
-    presetSel.value = this.state.presetKey;
-    presetSel.addEventListener('change', () => {
-      if (presetSel.value === 'custom') {
-        this.startCustomBuild();
-      } else {
-        this.loadPreset(presetSel.value);
-      }
-    });
+    // Project dropdown controls (hosted in unified topbar #project-menu-popover)
+    const presetSel = document.getElementById('truss-preset-select') as HTMLSelectElement | null;
+    if (presetSel) {
+      presetSel.value = this.state.presetKey;
+      presetSel.addEventListener('change', () => {
+        if (presetSel.value === 'custom') {
+          this.startCustomBuild();
+        } else {
+          this.loadPreset(presetSel.value);
+        }
+      });
+    }
 
-    this.root.querySelector('#truss-custom-btn')!.addEventListener('click', () => {
+    document.getElementById('truss-custom-btn')?.addEventListener('click', () => {
       this.startCustomBuild();
     });
 
     // Save current truss offline
-    this.root.querySelector('#truss-save-btn')!.addEventListener('click', () => {
+    document.getElementById('truss-save-btn')?.addEventListener('click', () => {
       this.saveCurrentTruss();
     });
 
     // Toggle Saved Trusses tray
-    const savedToggleBtn = this.root.querySelector<HTMLButtonElement>('#truss-saved-toggle-btn')!;
-    savedToggleBtn.addEventListener('click', () => {
+    document.getElementById('truss-saved-toggle-btn')?.addEventListener('click', () => {
       this.savedTrayOpen = !this.savedTrayOpen;
       this.syncSavedTrayVisibility();
     });
 
-    this.root.querySelector('#truss-reset-btn')!.addEventListener('click', () => {
+    document.getElementById('truss-reset-btn')?.addEventListener('click', () => {
       const key = this.state.presetKey || 'custom';
       if (key === 'custom') this.startCustomBuild();
       else this.loadPreset(key);
@@ -941,13 +1143,6 @@ class TrussModuleController {
       setZoom(base + 0.15);
     });
 
-    // Main section tabs (Edit Model | Influence Line | Results)
-    this.root.querySelectorAll<HTMLButtonElement>('[data-truss-section]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        this.setActiveSection(btn.dataset.trussSection as WorkspaceSection);
-      });
-    });
-
     // Modeling tabs
     this.root.querySelectorAll<HTMLButtonElement>('[data-truss-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -955,17 +1150,217 @@ class TrussModuleController {
       });
     });
 
+    // Undo / Redo buttons & keyboard shortcuts
+    this.root.querySelector('#truss-undo-btn')?.addEventListener('click', () => this.undoTruss());
+    this.root.querySelector('#truss-redo-btn')?.addEventListener('click', () => this.redoTruss());
+    window.addEventListener('keydown', (ev: KeyboardEvent) => {
+      if (window.__structBeamBridge?.getActiveMode() !== 'truss') return;
+      const tgt = ev.target as HTMLElement | null;
+      if (tgt && (tgt.tagName === 'INPUT' || tgt.tagName === 'TEXTAREA' || tgt.tagName === 'SELECT')) {
+        return;
+      }
+      if ((ev.ctrlKey || ev.metaKey) && !ev.altKey) {
+        const key = ev.key.toLowerCase();
+        if (key === 'z' && !ev.shiftKey) {
+          ev.preventDefault();
+          this.undoTruss();
+        } else if (key === 'y' || (key === 'z' && ev.shiftKey)) {
+          ev.preventDefault();
+          this.redoTruss();
+        }
+      } else if (ev.key === 'Escape' && this.connectMode) {
+        if (this.connectStartJointId !== null) {
+          this.connectStartJointId = null;
+          this.connectCursorPx = null;
+        } else {
+          this.connectMode = false;
+        }
+        this.syncGeometryHelpersUI();
+        this.renderCanvases();
+      }
+    });
+
+    // Guided empty-state 1-click starter bays
+    this.root.querySelector('#truss-seed-tri-btn')?.addEventListener('click', () => {
+      this.seedStarterBay('triangle');
+    });
+    this.root.querySelector('#truss-seed-rect-btn')?.addEventListener('click', () => {
+      this.seedStarterBay('panel');
+    });
+
+    // Interactive Connect Joints (Click Joint → Joint to add member instantly)
+    this.root.querySelector('#truss-connect-btn')?.addEventListener('click', () => {
+      this.connectMode = !this.connectMode;
+      this.connectStartJointId = null;
+      this.connectCursorPx = null;
+      if (this.connectMode) {
+        this.mirrorModeOpen = false;
+        this.closeJointRenameBar();
+        window.__structBeamBridge?.showToast('Connect mode ON — click one joint, then another to create a member');
+      }
+      this.syncGeometryHelpersUI();
+      this.renderCanvases();
+    });
+
+    // Quick Geometry Tools toggle (Select Members, Repeat Selected & Mirror Symmetry)
+    const toolsToggleBtn = this.root.querySelector<HTMLButtonElement>('#truss-tools-toggle-btn');
+    const toolsChev = this.root.querySelector<HTMLElement>('#truss-tools-chev');
+    toolsToggleBtn?.addEventListener('click', () => {
+      this.geomToolsOpen = !this.geomToolsOpen;
+      if (!this.geomToolsOpen) {
+        this.mirrorModeOpen = false;
+        this.hoveredMemberId = null;
+      }
+      toolsToggleBtn.setAttribute('aria-expanded', this.geomToolsOpen ? 'true' : 'false');
+      if (toolsChev) toolsChev.innerHTML = this.geomToolsOpen ? '&#9652;' : '&#9662;';
+      this.syncGeometryHelpersUI();
+      this.renderCanvases();
+    });
+
+    // Quick Geometry Helpers: Selection, Repeat Selected & Mirror Symmetry with custom Mirror Axis
+    this.root.querySelector('#truss-sel-all-btn')?.addEventListener('click', () => {
+      this.state.members.forEach((m) => this.selectedHelperMemberIds.add(m.id));
+      this.syncGeometryHelpersUI();
+      this.renderCanvases();
+    });
+    this.root.querySelector('#truss-sel-clear-btn')?.addEventListener('click', () => {
+      this.selectedHelperMemberIds.clear();
+      this.mirrorModeOpen = false;
+      this.syncGeometryHelpersUI();
+      this.renderCanvases();
+    });
+
+    this.root.querySelector('#truss-mirror-btn')?.addEventListener('click', () => {
+      this.toggleMirrorAxisPanel();
+    });
+    this.root.querySelector('#truss-mirror-apply-btn')?.addEventListener('click', () => {
+      this.applyMirrorSymmetry();
+    });
+    this.root.querySelector('#truss-mirror-cancel-btn')?.addEventListener('click', () => {
+      this.mirrorModeOpen = false;
+      this.syncGeometryHelpersUI();
+      this.renderCanvases();
+    });
+
+    this.root.querySelectorAll<HTMLButtonElement>('[data-mirror-axis]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextType = btn.dataset.mirrorAxis as 'vertical' | 'horizontal' | 'line';
+        this.setMirrorAxisType(nextType);
+      });
+    });
+
+    const mirrorValInp = this.root.querySelector<HTMLInputElement>('#truss-mirror-val');
+    mirrorValInp?.addEventListener('input', () => {
+      const v = parseFloat(mirrorValInp.value);
+      if (Number.isFinite(v)) {
+        this.mirrorAxisVal = v;
+        this.renderCanvases();
+      }
+    });
+
+    const syncMirrorLineInputs = () => {
+      const x1 = parseFloat(this.root.querySelector<HTMLInputElement>('#truss-mirror-x1')?.value ?? '');
+      const y1 = parseFloat(this.root.querySelector<HTMLInputElement>('#truss-mirror-y1')?.value ?? '');
+      const x2 = parseFloat(this.root.querySelector<HTMLInputElement>('#truss-mirror-x2')?.value ?? '');
+      const y2 = parseFloat(this.root.querySelector<HTMLInputElement>('#truss-mirror-y2')?.value ?? '');
+      if (Number.isFinite(x1) && Number.isFinite(y1)) this.mirrorP1 = { x: x1, y: y1 };
+      if (Number.isFinite(x2) && Number.isFinite(y2)) this.mirrorP2 = { x: x2, y: y2 };
+      this.renderCanvases();
+    };
+    ['#truss-mirror-x1', '#truss-mirror-y1', '#truss-mirror-x2', '#truss-mirror-y2'].forEach((sel) => {
+      this.root.querySelector<HTMLInputElement>(sel)?.addEventListener('input', syncMirrorLineInputs);
+    });
+
+    this.root.querySelector('#truss-repeat-btn')?.addEventListener('click', () => {
+      this.repeatTrussPanel();
+    });
+
+    // Moving Load Envelope (Truss ILD)
+    const mlToggleBtn = this.root.querySelector<HTMLButtonElement>('#truss-ml-toggle-btn');
+    const mlBody = this.root.querySelector<HTMLElement>('#truss-ml-body');
+    const mlChev = this.root.querySelector<HTMLElement>('#truss-ml-chev');
+    mlToggleBtn?.addEventListener('click', () => {
+      this.movingLoadOpen = !this.movingLoadOpen;
+      if (mlBody) mlBody.style.display = this.movingLoadOpen ? 'flex' : 'none';
+      mlToggleBtn.setAttribute('aria-expanded', this.movingLoadOpen ? 'true' : 'false');
+      if (mlChev) mlChev.innerHTML = this.movingLoadOpen ? '&#9652;' : '&#9662;';
+      if (!this.movingLoadOpen) {
+        this.stopMovingLoadAnim();
+        this.movingActiveEval = null;
+        this.renderCanvases();
+      } else {
+        this.recomputeMovingLoadEnvelope();
+        if (this.ildResult && this.ildResult.valid) {
+          this.startMovingLoadAnim();
+        }
+      }
+    });
+
+    const mlPresetSel = this.root.querySelector<HTMLSelectElement>('#truss-ml-preset');
+    mlPresetSel?.addEventListener('change', () => {
+      this.movingPresetKey = mlPresetSel.value;
+      this.movingAxleRows = getPresetRowsForUnit(this.movingPresetKey, this.unitSystem);
+      this.stopMovingLoadAnim();
+      this.renderMovingLoadAxlesList();
+      this.recomputeMovingLoadEnvelope();
+      if (this.movingLoadOpen && this.ildResult && this.ildResult.valid) {
+        this.startMovingLoadAnim();
+      }
+    });
+
+    this.root.querySelectorAll<HTMLButtonElement>('[data-truss-ml-dir]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.movingDirection = btn.dataset.trussMlDir as MovingLoadDirection;
+        this.root.querySelectorAll('[data-truss-ml-dir]').forEach((b) => {
+          b.classList.toggle('active', (b as HTMLElement).dataset.trussMlDir === this.movingDirection);
+        });
+        this.stopMovingLoadAnim();
+        this.recomputeMovingLoadEnvelope();
+      });
+    });
+
+    this.root.querySelector('#truss-ml-add-axle')?.addEventListener('click', () => {
+      const defLoad = this.unitSystem === 'US' ? 20 : 80;
+      const defSpace = this.unitSystem === 'US' ? 12 : 4;
+      this.movingAxleRows.push({
+        load: defLoad,
+        spacing: this.movingAxleRows.length === 0 ? 0 : defSpace,
+      });
+      this.stopMovingLoadAnim();
+      this.renderMovingLoadAxlesList();
+      this.recomputeMovingLoadEnvelope();
+    });
+
+    this.root.querySelector('#truss-ml-play-btn')?.addEventListener('click', () => {
+      if (this.movingPlaying) this.stopMovingLoadAnim();
+      else this.startMovingLoadAnim();
+    });
+
+    const mlSlider = this.root.querySelector<HTMLInputElement>('#truss-ml-slider');
+    mlSlider?.addEventListener('input', () => {
+      this.stopMovingLoadAnim();
+      const val = parseFloat(mlSlider.value);
+      if (Number.isFinite(val)) {
+        this.setMovingLoadPosition(val, this.movingPlayDir);
+      }
+    });
+
+    // Step-by-Step PDF Export
+    this.root.querySelector('#truss-hc-export-pdf-btn')?.addEventListener('click', () => {
+      this.openPdfPreview({
+        schematic: true,
+        reactions: false,
+        members: false,
+        displacements: false,
+        ild: false,
+        handCalc: true,
+      });
+    });
+
     // Results single-table switcher
     this.root.querySelectorAll<HTMLButtonElement>('[data-truss-res-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const tab = btn.dataset.trussResTab as ResultsTab;
-        this.activeResultsTab = tab;
-        this.root.querySelectorAll('[data-truss-res-tab]').forEach((b) => {
-          b.classList.toggle('active', (b as HTMLElement).dataset.trussResTab === tab);
-        });
-        this.root.querySelectorAll<HTMLElement>('[data-res-block]').forEach((blk) => {
-          blk.style.display = blk.dataset.resBlock === tab ? 'block' : 'none';
-        });
+        this.setActiveResultsTab(btn.dataset.trussResTab as ResultsTab);
       });
     });
 
@@ -1367,28 +1762,121 @@ class TrussModuleController {
       return best;
     };
 
+    const distPointToSeg = (
+      px: number,
+      py: number,
+      x1: number,
+      y1: number,
+      x2: number,
+      y2: number
+    ): number => {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq < 1e-6) return Math.hypot(px - x1, py - y1);
+      const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+      return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+    };
+
+    const findHitMember = (clientX: number, clientY: number): TrussMemberHitTarget | null => {
+      if (this.memberHits.length === 0) return null;
+      const rect = schemCanvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      let best: TrussMemberHitTarget | null = null;
+      let bestDist = Infinity;
+      for (const hit of this.memberHits) {
+        const d = distPointToSeg(x, y, hit.x1, hit.y1, hit.x2, hit.y2);
+        if (d <= 12 && d < bestDist) {
+          best = hit;
+          bestDist = d;
+        }
+      }
+      return best;
+    };
+
     schemCanvas.addEventListener('mousemove', (e) => {
-      const hit = findHitJoint(e.clientX, e.clientY);
-      const nextId = hit ? hit.id : null;
-      schemCanvas.style.cursor = hit ? 'pointer' : 'default';
-      if (nextId !== this.hoveredJointId) {
-        this.hoveredJointId = nextId;
+      const rect = schemCanvas.getBoundingClientRect();
+      const jointHit = findHitJoint(e.clientX, e.clientY);
+      const connectActive = this.connectMode && this.activeSection === 'model';
+      const toolsInteractive = this.geomToolsOpen && this.activeSection === 'model' && !connectActive;
+      const memberHit = toolsInteractive && !jointHit ? findHitMember(e.clientX, e.clientY) : null;
+
+      const nextJointId = jointHit ? jointHit.id : null;
+      const nextMemberId = memberHit ? memberHit.id : null;
+
+      if (connectActive) {
+        schemCanvas.style.cursor = jointHit ? 'pointer' : 'crosshair';
+      } else if (toolsInteractive && this.mirrorModeOpen && jointHit) {
+        schemCanvas.style.cursor = 'crosshair';
+      } else if (jointHit || memberHit) {
+        schemCanvas.style.cursor = 'pointer';
+      } else {
+        schemCanvas.style.cursor = 'default';
+      }
+
+      let needsRender = nextJointId !== this.hoveredJointId || nextMemberId !== this.hoveredMemberId;
+      this.hoveredJointId = nextJointId;
+      this.hoveredMemberId = nextMemberId;
+
+      if (connectActive && this.connectStartJointId !== null) {
+        this.connectCursorPx = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        needsRender = true;
+      }
+
+      if (needsRender) {
         this.renderCanvases();
       }
     });
 
     schemCanvas.addEventListener('mouseleave', () => {
       schemCanvas.style.cursor = 'default';
-      if (this.hoveredJointId !== null) {
+      if (this.hoveredJointId !== null || this.hoveredMemberId !== null || this.connectCursorPx !== null) {
         this.hoveredJointId = null;
+        this.hoveredMemberId = null;
+        this.connectCursorPx = null;
         this.renderCanvases();
       }
     });
 
     schemCanvas.addEventListener('click', (e) => {
-      const hit = findHitJoint(e.clientX, e.clientY);
-      if (!hit) return;
-      this.openJointRenameBar(hit.id);
+      const jointHit = findHitJoint(e.clientX, e.clientY);
+      const connectActive = this.connectMode && this.activeSection === 'model';
+      const toolsInteractive = this.geomToolsOpen && this.activeSection === 'model';
+
+      // 0. Interactive Connect Joints mode: click Joint A → Joint B to create member immediately
+      if (connectActive) {
+        if (!jointHit) {
+          if (this.connectStartJointId !== null) {
+            this.connectStartJointId = null;
+            this.connectCursorPx = null;
+            this.syncGeometryHelpersUI();
+            this.renderCanvases();
+          }
+          return;
+        }
+        this.handleConnectJointClick(jointHit.id);
+        return;
+      }
+
+      // 1. If Mirror Axis chooser is active and user clicked a joint, snap the mirror to that joint!
+      if (toolsInteractive && this.mirrorModeOpen && jointHit) {
+        this.pickMirrorJointOnDiagram(jointHit.id);
+        return;
+      }
+
+      // 2. If Geometry Tools is open and user clicked a member (not a joint), toggle its selection!
+      if (toolsInteractive && !jointHit) {
+        const memberHit = findHitMember(e.clientX, e.clientY);
+        if (memberHit) {
+          this.toggleHelperMemberSelection(memberHit.id);
+          return;
+        }
+      }
+
+      // 3. Default: click any joint to rename it
+      if (!jointHit) return;
+      this.openJointRenameBar(jointHit.id);
     });
 
     this.root.querySelector<HTMLFormElement>('#truss-joint-rename-form')!.addEventListener('submit', (e) => {
@@ -1463,6 +1951,9 @@ class TrussModuleController {
       }
       this.unitSystem = nextUnit;
       this.ildProbeX = null;
+      this.stopMovingLoadAnim();
+      this.movingAxleRows = getPresetRowsForUnit(this.movingPresetKey, this.unitSystem);
+      this.renderMovingLoadAxlesList();
       this.recomputeAndRender();
     });
 
@@ -1559,7 +2050,7 @@ class TrussModuleController {
     this.trussFitScreen = false;
     this.syncZoomButtonsUI();
     this.clearAllEdits();
-    const sel = this.root.querySelector<HTMLSelectElement>('#truss-preset-select');
+    const sel = document.getElementById('truss-preset-select') as HTMLSelectElement | null;
     if (sel) sel.value = this.state.presetKey;
     this.recomputeAndRender();
     if (notify) {
@@ -1572,6 +2063,11 @@ class TrussModuleController {
     this.editingMemberId = null;
     this.editingSupportId = null;
     this.editingLoadId = null;
+    this.selectedHelperMemberIds.clear();
+    this.mirrorModeOpen = false;
+    this.hoveredMemberId = null;
+    this.connectStartJointId = null;
+    this.connectCursorPx = null;
     this.closeJointRenameBar();
     this.resetJointForm();
     this.resetMemberForm();
@@ -1967,13 +2463,668 @@ class TrussModuleController {
     });
   }
 
+  private recordUndoSnapshot(): void {
+    if (this.suppressHistoryPush) return;
+    const snap = JSON.stringify({
+      state: this.state,
+      loadedJointIds: this.loadedJointIds,
+      ildPathMode: this.ildPathMode,
+    });
+    if (snap === this.lastRecordedStateSig) return;
+    if (this.lastRecordedStateSig) {
+      this.undoStack.push(this.lastRecordedStateSig);
+      if (this.undoStack.length > 40) this.undoStack.shift();
+      this.redoStack = [];
+    }
+    this.lastRecordedStateSig = snap;
+    this.syncUndoButtonsUI();
+  }
+
+  private syncUndoButtonsUI(): void {
+    const undoBtn = this.root.querySelector<HTMLButtonElement>('#truss-undo-btn');
+    const redoBtn = this.root.querySelector<HTMLButtonElement>('#truss-redo-btn');
+    if (undoBtn) undoBtn.disabled = this.undoStack.length === 0;
+    if (redoBtn) redoBtn.disabled = this.redoStack.length === 0;
+  }
+
+  private applySnapshotJson(raw: string): void {
+    try {
+      const parsed = JSON.parse(raw) as {
+        state: TrussState;
+        loadedJointIds: number[];
+        ildPathMode: 'bottom' | 'top' | 'custom';
+      };
+      this.suppressHistoryPush = true;
+      this.state = parsed.state;
+      this.loadedJointIds = parsed.loadedJointIds || detectBottomChordJointIds(this.state);
+      this.ildPathMode = parsed.ildPathMode || 'bottom';
+      this.lastRecordedStateSig = raw;
+      this.clearAllEdits();
+      this.recomputeAndRender();
+    } finally {
+      this.suppressHistoryPush = false;
+      this.syncUndoButtonsUI();
+    }
+  }
+
+  private undoTruss(): void {
+    if (this.undoStack.length === 0) return;
+    const prev = this.undoStack.pop()!;
+    if (this.lastRecordedStateSig) this.redoStack.push(this.lastRecordedStateSig);
+    this.applySnapshotJson(prev);
+    window.__structBeamBridge?.showToast('Undid last truss change');
+  }
+
+  private redoTruss(): void {
+    if (this.redoStack.length === 0) return;
+    const next = this.redoStack.pop()!;
+    if (this.lastRecordedStateSig) this.undoStack.push(this.lastRecordedStateSig);
+    this.applySnapshotJson(next);
+    window.__structBeamBridge?.showToast('Redid truss change');
+  }
+
+  private seedStarterBay(kind: 'triangle' | 'panel'): void {
+    const w = this.unitSystem === 'US' ? 12 : 4;
+    const h = this.unitSystem === 'US' ? 10 : 3;
+    const P = this.unitSystem === 'US' ? -20 : -50;
+    if (kind === 'triangle') {
+      const j1 = this.findOrCreateJoint(0, 0);
+      const j2 = this.findOrCreateJoint(w, 0);
+      const j3 = this.findOrCreateJoint(w / 2, h);
+      const pairs: Array<[number, number]> = [
+        [j1.id, j2.id],
+        [j1.id, j3.id],
+        [j2.id, j3.id],
+      ];
+      for (const [sId, eId] of pairs) {
+        const id = this.state.nextMemberId++;
+        this.state.members.push({ id, label: `M${id}`, startId: sId, endId: eId, customE: null, customA: null });
+      }
+      this.state.supports = [
+        { id: this.state.nextSupportId++, jointId: j1.id, type: 'pin' },
+        { id: this.state.nextSupportId++, jointId: j2.id, type: 'roller_h' },
+      ];
+      this.state.loads = [{ id: this.state.nextLoadId++, jointId: j3.id, fx: 0, fy: P }];
+      window.__structBeamBridge?.showToast('Added 1-Bay Triangle — use Repeat Panel or Mirror Symmetry to expand');
+    } else {
+      const j1 = this.findOrCreateJoint(0, 0);
+      const j2 = this.findOrCreateJoint(w, 0);
+      const j3 = this.findOrCreateJoint(0, h);
+      const j4 = this.findOrCreateJoint(w, h);
+      const pairs: Array<[number, number]> = [
+        [j1.id, j2.id],
+        [j3.id, j4.id],
+        [j1.id, j3.id],
+        [j2.id, j4.id],
+        [j1.id, j4.id],
+      ];
+      for (const [sId, eId] of pairs) {
+        const id = this.state.nextMemberId++;
+        this.state.members.push({ id, label: `M${id}`, startId: sId, endId: eId, customE: null, customA: null });
+      }
+      this.state.supports = [
+        { id: this.state.nextSupportId++, jointId: j1.id, type: 'pin' },
+        { id: this.state.nextSupportId++, jointId: j2.id, type: 'roller_h' },
+      ];
+      this.state.loads = [{ id: this.state.nextLoadId++, jointId: j4.id, fx: 0, fy: P }];
+      window.__structBeamBridge?.showToast('Added 1-Bay Panel — click Repeat Panel or Mirror Symmetry to build full span');
+    }
+    this.loadedJointIds = detectBottomChordJointIds(this.state);
+    this.recomputeAndRender();
+  }
+
+  private toggleHelperMemberSelection(memberId: number): void {
+    if (this.selectedHelperMemberIds.has(memberId)) {
+      this.selectedHelperMemberIds.delete(memberId);
+    } else {
+      this.selectedHelperMemberIds.add(memberId);
+    }
+    if (this.selectedHelperMemberIds.size === 0) {
+      this.mirrorModeOpen = false;
+    }
+    this.syncGeometryHelpersUI();
+    this.renderCanvases();
+  }
+
+  private getSelectedHelperMembers() {
+    return this.state.members.filter((m) => this.selectedHelperMemberIds.has(m.id));
+  }
+
+  private getSelectedHelperJoints(selectedMembers = this.getSelectedHelperMembers()): TrussJoint[] {
+    const jIds = new Set<number>();
+    for (const m of selectedMembers) {
+      jIds.add(m.startId);
+      jIds.add(m.endId);
+    }
+    return this.state.joints.filter((j) => jIds.has(j.id));
+  }
+
+  private initMirrorDefaultsForSelection(): void {
+    const selJoints = this.getSelectedHelperJoints();
+    const refJoints = selJoints.length > 0 ? selJoints : this.state.joints;
+    if (refJoints.length === 0) return;
+    const xs = refJoints.map((j) => j.x);
+    const ys = refJoints.map((j) => j.y);
+    const xMax = cleanNum(Math.max(...xs), 4);
+    const yMax = cleanNum(Math.max(...ys), 4);
+    const yMin = cleanNum(Math.min(...ys), 4);
+
+    if (this.mirrorAxisType === 'vertical') {
+      this.mirrorAxisVal = xMax;
+    } else if (this.mirrorAxisType === 'horizontal') {
+      this.mirrorAxisVal = yMin;
+    } else {
+      this.mirrorP1 = { x: xMax, y: yMin };
+      this.mirrorP2 = { x: xMax, y: Math.abs(yMax - yMin) > 1e-4 ? yMax : cleanNum(yMin + 1, 4) };
+      this.mirrorPickNext = 1;
+    }
+  }
+
+  private handleConnectJointClick(jointId: number): void {
+    const jt = this.state.joints.find((j) => j.id === jointId);
+    if (!jt) return;
+
+    if (this.connectStartJointId === null) {
+      this.connectStartJointId = jointId;
+      this.syncGeometryHelpersUI();
+      this.renderCanvases();
+      return;
+    }
+
+    if (this.connectStartJointId === jointId) {
+      // Clicking the same joint cancels the start selection
+      this.connectStartJointId = null;
+      this.connectCursorPx = null;
+      this.syncGeometryHelpersUI();
+      this.renderCanvases();
+      return;
+    }
+
+    const startId = this.connectStartJointId;
+    const endId = jointId;
+    const js = this.state.joints.find((j) => j.id === startId);
+    if (!js) {
+      this.connectStartJointId = jointId;
+      this.syncGeometryHelpersUI();
+      this.renderCanvases();
+      return;
+    }
+
+    const exists = this.state.members.some(
+      (m) => (m.startId === startId && m.endId === endId) || (m.startId === endId && m.endId === startId)
+    );
+    if (exists) {
+      this.connectStartJointId = null;
+      this.connectCursorPx = null;
+      this.syncGeometryHelpersUI();
+      this.renderCanvases();
+      window.__structBeamBridge?.showToast(`Member between ${js.label} and ${jt.label} already exists`);
+      return;
+    }
+
+    const id = this.state.nextMemberId++;
+    const label = `M${id}`;
+    this.state.members.push({
+      id,
+      label,
+      startId,
+      endId,
+      customE: null,
+      customA: null,
+    });
+
+    this.connectStartJointId = null;
+    this.connectCursorPx = null;
+    if (this.ildPathMode === 'bottom') this.loadedJointIds = detectBottomChordJointIds(this.state);
+    else if (this.ildPathMode === 'top') this.loadedJointIds = detectTopChordJointIds(this.state);
+
+    this.recomputeAndRender();
+    window.__structBeamBridge?.showToast(`Added ${label} (${js.label} → ${jt.label})`);
+  }
+
+  private toggleMirrorAxisPanel(): void {
+    if (this.mirrorModeOpen) {
+      this.mirrorModeOpen = false;
+      this.syncGeometryHelpersUI();
+      this.renderCanvases();
+      return;
+    }
+    if (this.selectedHelperMemberIds.size === 0) {
+      window.__structBeamBridge?.showToast('Select the member(s) to mirror first (click on diagram or chips)');
+      return;
+    }
+    this.connectMode = false;
+    this.connectStartJointId = null;
+    this.connectCursorPx = null;
+    this.initMirrorDefaultsForSelection();
+    this.mirrorModeOpen = true;
+    this.syncGeometryHelpersUI();
+    this.renderCanvases();
+  }
+
+  private setMirrorAxisType(nextType: 'vertical' | 'horizontal' | 'line'): void {
+    this.mirrorAxisType = nextType;
+    this.initMirrorDefaultsForSelection();
+    this.syncGeometryHelpersUI();
+    this.renderCanvases();
+  }
+
+  private pickMirrorJointOnDiagram(jointId: number): void {
+    const jt = this.state.joints.find((j) => j.id === jointId);
+    if (!jt) return;
+    const u = TRUSS_UNITS[this.unitSystem];
+    if (this.mirrorAxisType === 'vertical') {
+      this.mirrorAxisVal = cleanNum(jt.x, 4);
+      this.syncGeometryHelpersUI();
+      this.renderCanvases();
+      window.__structBeamBridge?.showToast(`Mirror axis set to x = ${this.mirrorAxisVal} ${u.len} (${jt.label})`);
+    } else if (this.mirrorAxisType === 'horizontal') {
+      this.mirrorAxisVal = cleanNum(jt.y, 4);
+      this.syncGeometryHelpersUI();
+      this.renderCanvases();
+      window.__structBeamBridge?.showToast(`Mirror axis set to y = ${this.mirrorAxisVal} ${u.len} (${jt.label})`);
+    } else {
+      if (this.mirrorPickNext === 1) {
+        this.mirrorP1 = { x: cleanNum(jt.x, 4), y: cleanNum(jt.y, 4) };
+        this.mirrorPickNext = 2;
+        this.syncGeometryHelpersUI();
+        this.renderCanvases();
+        window.__structBeamBridge?.showToast(`Mirror P1 set to ${jt.label} (${jt.x}, ${jt.y}) — tap 2nd joint for P2`);
+      } else {
+        if (this.mirrorP1 && Math.hypot(jt.x - this.mirrorP1.x, jt.y - this.mirrorP1.y) < 1e-5) {
+          window.__structBeamBridge?.showToast('Pick a different 2nd joint for P2');
+          return;
+        }
+        this.mirrorP2 = { x: cleanNum(jt.x, 4), y: cleanNum(jt.y, 4) };
+        this.mirrorPickNext = 1;
+        this.syncGeometryHelpersUI();
+        this.renderCanvases();
+        window.__structBeamBridge?.showToast(`Mirror line set through ${jt.label} (${jt.x}, ${jt.y})`);
+      }
+    }
+  }
+
+  private getMirrorAxisEndpoints(): {
+    ax1: number;
+    ay1: number;
+    ax2: number;
+    ay2: number;
+    label: string;
+    pickPoints: Array<{ x: number; y: number; tag: string }>;
+  } | null {
+    const u = TRUSS_UNITS[this.unitSystem];
+    if (this.mirrorAxisType === 'vertical') {
+      const x0 = this.mirrorAxisVal;
+      if (!Number.isFinite(x0)) return null;
+      return {
+        ax1: x0,
+        ay1: 0,
+        ax2: x0,
+        ay2: 1,
+        label: `Mirror x = ${cleanNum(x0, 3)} ${u.len}`,
+        pickPoints: [],
+      };
+    }
+    if (this.mirrorAxisType === 'horizontal') {
+      const y0 = this.mirrorAxisVal;
+      if (!Number.isFinite(y0)) return null;
+      return {
+        ax1: 0,
+        ay1: y0,
+        ax2: 1,
+        ay2: y0,
+        label: `Mirror y = ${cleanNum(y0, 3)} ${u.len}`,
+        pickPoints: [],
+      };
+    }
+    if (!this.mirrorP1 || !this.mirrorP2) return null;
+    if (Math.hypot(this.mirrorP2.x - this.mirrorP1.x, this.mirrorP2.y - this.mirrorP1.y) < 1e-6) {
+      return null;
+    }
+    return {
+      ax1: this.mirrorP1.x,
+      ay1: this.mirrorP1.y,
+      ax2: this.mirrorP2.x,
+      ay2: this.mirrorP2.y,
+      label: `Mirror (${cleanNum(this.mirrorP1.x, 2)}, ${cleanNum(this.mirrorP1.y, 2)}) → (${cleanNum(this.mirrorP2.x, 2)}, ${cleanNum(this.mirrorP2.y, 2)})`,
+      pickPoints: [
+        { x: this.mirrorP1.x, y: this.mirrorP1.y, tag: 'P1' },
+        { x: this.mirrorP2.x, y: this.mirrorP2.y, tag: 'P2' },
+      ],
+    };
+  }
+
+  private reflectPointAcrossLine(
+    x: number,
+    y: number,
+    ax1: number,
+    ay1: number,
+    ax2: number,
+    ay2: number
+  ): { x: number; y: number } {
+    const dx = ax2 - ax1;
+    const dy = ay2 - ay1;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq < 1e-12) return { x, y };
+    const t = ((x - ax1) * dx + (y - ay1) * dy) / lenSq;
+    const fx = ax1 + t * dx;
+    const fy = ay1 + t * dy;
+    return {
+      x: cleanNum(2 * fx - x, 4),
+      y: cleanNum(2 * fy - y, 4),
+    };
+  }
+
+  private buildMirrorPreview(): TrussMirrorLinePreview | null {
+    if (!this.geomToolsOpen || !this.mirrorModeOpen || this.activeSection !== 'model') return null;
+    const selectedMembers = this.getSelectedHelperMembers();
+    if (selectedMembers.length === 0) return null;
+    const axis = this.getMirrorAxisEndpoints();
+    if (!axis) return null;
+
+    const jointMap = new Map(this.state.joints.map((j) => [j.id, j]));
+    const ghostSegments: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
+    for (const m of selectedMembers) {
+      const js = jointMap.get(m.startId);
+      const je = jointMap.get(m.endId);
+      if (!js || !je) continue;
+      const p1 = this.reflectPointAcrossLine(js.x, js.y, axis.ax1, axis.ay1, axis.ax2, axis.ay2);
+      const p2 = this.reflectPointAcrossLine(je.x, je.y, axis.ax1, axis.ay1, axis.ax2, axis.ay2);
+      ghostSegments.push({ x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y });
+    }
+
+    return {
+      axisType: this.mirrorAxisType,
+      ax1: axis.ax1,
+      ay1: axis.ay1,
+      ax2: axis.ax2,
+      ay2: axis.ay2,
+      axisLabel: axis.label,
+      ghostSegments,
+      pickPoints: axis.pickPoints,
+    };
+  }
+
+  private applyMirrorSymmetry(): void {
+    const selectedMembers = this.getSelectedHelperMembers();
+    if (selectedMembers.length === 0) {
+      window.__structBeamBridge?.showToast('Select one or more members first');
+      return;
+    }
+    const axis = this.getMirrorAxisEndpoints();
+    if (!axis) {
+      window.__structBeamBridge?.showToast('Define a valid mirror line first');
+      return;
+    }
+
+    const selJoints = this.getSelectedHelperJoints(selectedMembers);
+    const mirrorJointMap = new Map<number, number>();
+    for (const j of selJoints) {
+      const p = this.reflectPointAcrossLine(j.x, j.y, axis.ax1, axis.ay1, axis.ax2, axis.ay2);
+      const target = this.findOrCreateJoint(p.x, p.y);
+      mirrorJointMap.set(j.id, target.id);
+    }
+
+    const hasMemberBetween = (a: number, b: number) =>
+      this.state.members.some(
+        (m) => (m.startId === a && m.endId === b) || (m.startId === b && m.endId === a)
+      );
+
+    let addedMembers = 0;
+    for (const m of selectedMembers) {
+      const ms = mirrorJointMap.get(m.startId);
+      const me = mirrorJointMap.get(m.endId);
+      if (!ms || !me || ms === me || hasMemberBetween(ms, me)) continue;
+      const id = this.state.nextMemberId++;
+      this.state.members.push({
+        id,
+        label: `M${id}`,
+        startId: ms,
+        endId: me,
+        customE: m.customE,
+        customA: m.customA,
+      });
+      addedMembers++;
+    }
+
+    this.mirrorModeOpen = false;
+    if (this.ildPathMode === 'bottom') this.loadedJointIds = detectBottomChordJointIds(this.state);
+    else if (this.ildPathMode === 'top') this.loadedJointIds = detectTopChordJointIds(this.state);
+
+    this.recomputeAndRender();
+    if (addedMembers > 0) {
+      window.__structBeamBridge?.showToast(
+        `Mirrored ${selectedMembers.length} selected member${selectedMembers.length > 1 ? 's' : ''} (+${addedMembers} new)`
+      );
+    } else {
+      window.__structBeamBridge?.showToast('Mirrored members already exist on that side');
+    }
+  }
+
+  private repeatTrussPanel(): void {
+    const selectedMembers = this.getSelectedHelperMembers();
+    if (selectedMembers.length === 0) {
+      window.__structBeamBridge?.showToast('Select one or more members on the diagram first to repeat');
+      return;
+    }
+    const selJoints = this.getSelectedHelperJoints(selectedMembers);
+    if (selJoints.length < 2) {
+      window.__structBeamBridge?.showToast('Selected members need at least 2 joints');
+      return;
+    }
+
+    const xMin = Math.min(...selJoints.map((j) => j.x));
+    const xMax = Math.max(...selJoints.map((j) => j.x));
+    const autoDx = cleanNum(xMax - xMin, 4);
+
+    const dxInp = this.root.querySelector<HTMLInputElement>('#truss-repeat-dx');
+    const dyInp = this.root.querySelector<HTMLInputElement>('#truss-repeat-dy');
+    const copiesSel = this.root.querySelector<HTMLSelectElement>('#truss-repeat-copies');
+
+    const rawDx = dxInp && dxInp.value.trim() !== '' ? parseFloat(dxInp.value) : NaN;
+    const rawDy = dyInp && dyInp.value.trim() !== '' ? parseFloat(dyInp.value) : 0;
+    const dx = Number.isFinite(rawDx) ? rawDx : autoDx;
+    const dy = Number.isFinite(rawDy) ? rawDy : 0;
+    const copies = Math.max(1, Math.min(8, parseInt(copiesSel?.value || '1', 10) || 1));
+
+    if (Math.hypot(dx, dy) < 1e-4) {
+      window.__structBeamBridge?.showToast('Enter a non-zero offset Δx or Δy to repeat');
+      return;
+    }
+
+    const hasMemberBetween = (a: number, b: number) =>
+      this.state.members.some(
+        (m) => (m.startId === a && m.endId === b) || (m.startId === b && m.endId === a)
+      );
+
+    let addedMembers = 0;
+    for (let c = 1; c <= copies; c++) {
+      const shiftX = cleanNum(dx * c, 4);
+      const shiftY = cleanNum(dy * c, 4);
+      const copyMap = new Map<number, number>();
+      for (const j of selJoints) {
+        const nj = this.findOrCreateJoint(cleanNum(j.x + shiftX, 4), cleanNum(j.y + shiftY, 4));
+        copyMap.set(j.id, nj.id);
+      }
+      for (const m of selectedMembers) {
+        const ns = copyMap.get(m.startId);
+        const ne = copyMap.get(m.endId);
+        if (!ns || !ne || ns === ne || hasMemberBetween(ns, ne)) continue;
+        const id = this.state.nextMemberId++;
+        this.state.members.push({
+          id,
+          label: `M${id}`,
+          startId: ns,
+          endId: ne,
+          customE: m.customE,
+          customA: m.customA,
+        });
+        addedMembers++;
+      }
+    }
+
+    if (this.ildPathMode === 'bottom') this.loadedJointIds = detectBottomChordJointIds(this.state);
+    else if (this.ildPathMode === 'top') this.loadedJointIds = detectTopChordJointIds(this.state);
+
+    this.recomputeAndRender();
+    if (addedMembers > 0) {
+      window.__structBeamBridge?.showToast(
+        `Repeated ${selectedMembers.length} selected member${selectedMembers.length > 1 ? 's' : ''} ×${copies} (+${addedMembers} new)`
+      );
+    } else {
+      window.__structBeamBridge?.showToast('Repeated members already exist at those coordinates');
+    }
+  }
+
+  private syncGeometryHelpersUI(): void {
+    // Prune deleted member IDs from selection
+    const validIds = new Set(this.state.members.map((m) => m.id));
+    for (const id of [...this.selectedHelperMemberIds]) {
+      if (!validIds.has(id)) this.selectedHelperMemberIds.delete(id);
+    }
+    if (this.selectedHelperMemberIds.size === 0) {
+      this.mirrorModeOpen = false;
+    }
+
+    const emptyGuide = this.root.querySelector<HTMLElement>('#truss-empty-guide');
+    const helpersBar = this.root.querySelector<HTMLElement>('#truss-geom-helpers');
+    const toolsBtn = this.root.querySelector<HTMLButtonElement>('#truss-tools-toggle-btn');
+    const connectBtn = this.root.querySelector<HTMLButtonElement>('#truss-connect-btn');
+    const connectLbl = this.root.querySelector<HTMLElement>('#truss-connect-lbl');
+    const dxInp = this.root.querySelector<HTMLInputElement>('#truss-repeat-dx');
+    const isEmpty = this.state.joints.length === 0 && this.state.members.length === 0;
+    const hasMembers = this.state.members.length > 0;
+    const canConnect = this.state.joints.length >= 2;
+    if (!canConnect) {
+      this.connectMode = false;
+      this.connectStartJointId = null;
+      this.connectCursorPx = null;
+    } else if (
+      this.connectStartJointId !== null &&
+      !this.state.joints.some((j) => j.id === this.connectStartJointId)
+    ) {
+      this.connectStartJointId = null;
+    }
+    if (emptyGuide) emptyGuide.style.display = isEmpty ? 'flex' : 'none';
+    if (connectBtn) {
+      connectBtn.style.display = canConnect ? 'inline-flex' : 'none';
+      connectBtn.classList.toggle('active', this.connectMode);
+      connectBtn.setAttribute('aria-pressed', this.connectMode ? 'true' : 'false');
+    }
+    if (connectLbl) {
+      if (!this.connectMode) {
+        connectLbl.textContent = 'Connect Joints';
+      } else if (this.connectStartJointId !== null) {
+        const sj = this.state.joints.find((j) => j.id === this.connectStartJointId);
+        connectLbl.textContent = sj ? `From ${sj.label} → Pick Joint` : 'Pick 2nd Joint';
+      } else {
+        connectLbl.textContent = 'Connecting (Pick Joint)';
+      }
+    }
+    if (toolsBtn) toolsBtn.style.display = hasMembers ? 'inline-flex' : 'none';
+    if (helpersBar) helpersBar.style.display = hasMembers && this.geomToolsOpen ? 'flex' : 'none';
+
+    // Update selection counter & clickable member chips
+    const countEl = this.root.querySelector<HTMLElement>('#truss-sel-count');
+    if (countEl) {
+      const n = this.selectedHelperMemberIds.size;
+      countEl.textContent = n === 0 ? 'Tap members on diagram' : `${n} selected`;
+      countEl.classList.toggle('has-sel', n > 0);
+    }
+
+    const chipsEl = this.root.querySelector<HTMLElement>('#truss-sel-chips');
+    if (chipsEl && hasMembers && this.geomToolsOpen) {
+      chipsEl.innerHTML = this.state.members
+        .map((m) => {
+          const active = this.selectedHelperMemberIds.has(m.id);
+          return `<button type="button" class="truss-sel-chip mono${active ? ' active' : ''}" data-sel-member="${m.id}" title="Toggle ${escHtml(m.label)}">${escHtml(m.label)}</button>`;
+        })
+        .join('');
+      chipsEl.querySelectorAll<HTMLButtonElement>('[data-sel-member]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = parseInt(btn.dataset.selMember || '', 10);
+          if (Number.isFinite(id)) this.toggleHelperMemberSelection(id);
+        });
+      });
+    }
+
+    // Auto-hint Δx from SELECTED members' bounding width (fixes whole-truss auto-span issue!)
+    const selJoints = this.getSelectedHelperJoints();
+    if (dxInp && document.activeElement !== dxInp) {
+      const refJoints = selJoints.length >= 2 ? selJoints : this.state.joints;
+      if (refJoints.length >= 2) {
+        const xs = refJoints.map((j) => j.x);
+        const span = cleanNum(Math.max(...xs) - Math.min(...xs), 3);
+        dxInp.placeholder = span > 0 ? String(span) : '0';
+      }
+    }
+
+    // Mirror Axis chooser panel state
+    const mirrorBtn = this.root.querySelector<HTMLButtonElement>('#truss-mirror-btn');
+    const mirrorPanel = this.root.querySelector<HTMLElement>('#truss-mirror-panel');
+    if (mirrorBtn) {
+      mirrorBtn.classList.toggle('active', this.mirrorModeOpen);
+      mirrorBtn.setAttribute('aria-expanded', this.mirrorModeOpen ? 'true' : 'false');
+    }
+    if (mirrorPanel) {
+      mirrorPanel.style.display = this.mirrorModeOpen ? 'flex' : 'none';
+    }
+    if (this.mirrorModeOpen) {
+      this.root.querySelectorAll<HTMLButtonElement>('[data-mirror-axis]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.mirrorAxis === this.mirrorAxisType);
+      });
+      const singleWrap = this.root.querySelector<HTMLElement>('#truss-mirror-single-wrap');
+      const lineWrap = this.root.querySelector<HTMLElement>('#truss-mirror-line-wrap');
+      const valLbl = this.root.querySelector<HTMLElement>('#truss-mirror-val-lbl');
+      const valInp = this.root.querySelector<HTMLInputElement>('#truss-mirror-val');
+      const hintEl = this.root.querySelector<HTMLElement>('#truss-mirror-hint');
+
+      if (singleWrap) singleWrap.style.display = this.mirrorAxisType === 'line' ? 'none' : 'inline-flex';
+      if (lineWrap) lineWrap.style.display = this.mirrorAxisType === 'line' ? 'inline-flex' : 'none';
+      if (valLbl) valLbl.textContent = this.mirrorAxisType === 'horizontal' ? 'y =' : 'x =';
+      if (valInp && document.activeElement !== valInp) {
+        valInp.value = String(cleanNum(this.mirrorAxisVal, 4));
+      }
+      if (this.mirrorAxisType === 'line') {
+        const x1El = this.root.querySelector<HTMLInputElement>('#truss-mirror-x1');
+        const y1El = this.root.querySelector<HTMLInputElement>('#truss-mirror-y1');
+        const x2El = this.root.querySelector<HTMLInputElement>('#truss-mirror-x2');
+        const y2El = this.root.querySelector<HTMLInputElement>('#truss-mirror-y2');
+        if (this.mirrorP1) {
+          if (x1El && document.activeElement !== x1El) x1El.value = String(cleanNum(this.mirrorP1.x, 4));
+          if (y1El && document.activeElement !== y1El) y1El.value = String(cleanNum(this.mirrorP1.y, 4));
+        }
+        if (this.mirrorP2) {
+          if (x2El && document.activeElement !== x2El) x2El.value = String(cleanNum(this.mirrorP2.x, 4));
+          if (y2El && document.activeElement !== y2El) y2El.value = String(cleanNum(this.mirrorP2.y, 4));
+        }
+      }
+      if (hintEl) {
+        if (this.mirrorAxisType === 'vertical') {
+          hintEl.textContent = 'Tap any joint on diagram to set x';
+        } else if (this.mirrorAxisType === 'horizontal') {
+          hintEl.textContent = 'Tap any joint on diagram to set y';
+        } else {
+          hintEl.textContent =
+            this.mirrorPickNext === 1
+              ? 'Tap 1st joint on diagram (P1)'
+              : 'Tap 2nd joint on diagram (P2)';
+        }
+      }
+    }
+  }
+
   private recomputeAndRender(): void {
+    this.recordUndoSnapshot();
     this.syncUnitLabels();
     this.syncJointSelects();
+    this.syncGeometryHelpersUI();
     this.renderInventoryTables();
     this.result = solveTruss(this.state, this.unitSystem);
     this.renderHeaderAndSummary();
     this.renderResultsTables();
+    this.renderHandCalcSection();
+    this.renderJointFbdInspector();
     this.recomputeIldAndRender();
   }
 
@@ -2009,6 +3160,8 @@ class TrussModuleController {
     this.renderIldStats();
     this.renderIldProbeText();
     this.renderIldQueue();
+    this.renderMovingLoadAxlesList();
+    this.recomputeMovingLoadEnvelope();
     this.renderCanvases();
   }
 
@@ -2150,9 +3303,9 @@ class TrussModuleController {
     const dispBody = this.root.querySelector('#truss-res-disp-tbody')!;
 
     if (!r.stable) {
-      rxnBody.innerHTML = `<tr><td colspan="5" class="truss-empty-cell">Resolve stability to view reactions.</td></tr>`;
+      rxnBody.innerHTML = `<tr><td colspan="6" class="truss-empty-cell">Resolve stability to view reactions.</td></tr>`;
       memBody.innerHTML = `<tr><td colspan="8" class="truss-empty-cell">Resolve stability to view member forces.</td></tr>`;
-      dispBody.innerHTML = `<tr><td colspan="5" class="truss-empty-cell">Resolve stability to view displacements.</td></tr>`;
+      dispBody.innerHTML = `<tr><td colspan="6" class="truss-empty-cell">Resolve stability to view displacements.</td></tr>`;
       return;
     }
 
@@ -2165,6 +3318,7 @@ class TrussModuleController {
         <td class="num mono">(${fmtVal(rx.x, 2)}, ${fmtVal(rx.y, 2)})</td>
         <td class="num mono">${rx.rx !== null ? `${fmtSigned(rx.rx, 2)}` : '—'}</td>
         <td class="num mono">${rx.ry !== null ? `${fmtSigned(rx.ry, 2)}` : '—'}</td>
+        <td class="num"><button type="button" class="truss-row-btn" data-open-fbd="${rx.jointId}">FBD</button></td>
       </tr>`
       )
       .join('');
@@ -2206,14 +3360,468 @@ class TrussModuleController {
         <td class="num mono">${fmtSigned(d.ux, 3)}</td>
         <td class="num mono">${fmtSigned(d.uy, 3)}</td>
         <td class="num mono"><strong>${fmtVal(d.uMag, 3)}</strong></td>
+        <td class="num"><button type="button" class="truss-row-btn" data-open-fbd="${d.jointId}">FBD</button></td>
       </tr>`
       )
       .join('');
+
+    this.root.querySelectorAll<HTMLButtonElement>('[data-open-fbd]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const jId = Number(btn.dataset.openFbd);
+        if (Number.isFinite(jId)) this.inspectJointFbd(jId);
+      });
+    });
 
     this.root.querySelectorAll('.truss-u-len').forEach((el) => (el.textContent = u.len));
     this.root.querySelectorAll('.truss-u-force').forEach((el) => (el.textContent = u.force));
     this.root.querySelectorAll('.truss-u-stress').forEach((el) => (el.textContent = u.stress));
     this.root.querySelectorAll('.truss-u-disp').forEach((el) => (el.textContent = u.disp));
+  }
+
+  private renderHandCalcSection(): void {
+    const container = this.root.querySelector<HTMLElement>('#truss-hc-list');
+    if (!container) return;
+    const u = TRUSS_UNITS[this.unitSystem];
+    const hc = generateTrussHandCalc(this.state, this.result, this.unitSystem);
+
+    if (!hc.stable) {
+      container.innerHTML = `<div class="truss-hc-card warn">
+        <div class="truss-hc-card-head"><strong>${escHtml(hc.stabilityTitle)}</strong><span class="mono">${escHtml(hc.stabilityFormula)}</span></div>
+        <p class="truss-hc-desc">${escHtml(hc.stabilityExplanation)}</p>
+      </div>`;
+      return;
+    }
+
+    const cards: string[] = [];
+
+    // 1. Determinacy
+    cards.push(`
+      <div class="truss-hc-card">
+        <div class="truss-hc-card-head">
+          <span class="truss-hc-step-badge blue">Step 1</span>
+          <strong>${escHtml(hc.stabilityTitle)}</strong>
+        </div>
+        <div class="truss-hc-eq mono">${escHtml(hc.stabilityFormula)}</div>
+        <p class="truss-hc-desc">${escHtml(hc.stabilityExplanation)}</p>
+      </div>
+    `);
+
+    // 2. Global Support Reactions
+    if (hc.reactionEquations.length > 0) {
+      cards.push(`
+        <div class="truss-hc-card">
+          <div class="truss-hc-card-head">
+            <span class="truss-hc-step-badge emerald">Step 2</span>
+            <strong>Global Support Reactions</strong>
+          </div>
+          ${hc.reactionEquations.map((eq) => `<div class="truss-hc-eq mono">${escHtml(eq)}</div>`).join('')}
+        </div>
+      `);
+    }
+
+    // 3. Zero-Force Members (if any)
+    if (hc.zeroForceMembers.length > 0) {
+      cards.push(`
+        <div class="truss-hc-card">
+          <div class="truss-hc-card-head">
+            <span class="truss-hc-step-badge violet">Zero-Force Rules</span>
+            <strong>${hc.zeroForceMembers.length} Zero-Force Member${hc.zeroForceMembers.length === 1 ? '' : 's'} Identified by Inspection</strong>
+          </div>
+          ${hc.zeroForceMembers
+            .map(
+              (zf) =>
+                `<div class="truss-hc-eq mono"><strong>${escHtml(zf.memberLabel)}</strong> (${escHtml(zf.pairLabel)}): ${escHtml(zf.rule)}</div>`
+            )
+            .join('')}
+        </div>
+      `);
+    }
+
+    // 4. Method of Joints Steps
+    hc.jointSteps.forEach((st) => {
+      const resultsHtml = st.solvedMembers
+        .map((sm) => {
+          const cls =
+            sm.classification === 'T'
+              ? 'truss-val-tens'
+              : sm.classification === 'C'
+                ? 'truss-val-comp'
+                : 'truss-val-zero';
+          const lbl =
+            sm.classification === 'T'
+              ? 'Tension (+T)'
+              : sm.classification === 'C'
+                ? 'Compression (−C)'
+                : 'Zero-Force (0)';
+          return `<div class="truss-hc-result-line mono">
+            &rArr; <strong>${escHtml(sm.memberLabel)}</strong> (${escHtml(sm.fromTo)}) =
+            <strong class="${cls}">${fmtSigned(sm.axialForce, 2)} ${escHtml(u.force)} (${lbl})</strong>
+          </div>`;
+        })
+        .join('');
+
+      cards.push(`
+        <div class="truss-hc-card">
+          <div class="truss-hc-card-head">
+            <span class="truss-hc-step-badge">Joint ${st.stepNumber}</span>
+            <strong>Joint ${escHtml(st.jointLabel)} (${fmtVal(st.x, 2)}, ${fmtVal(st.y, 2)}) ${escHtml(u.len)}</strong>
+            <button type="button" class="truss-row-btn truss-hc-fbd-btn" data-hc-open-fbd="${st.jointId}">Inspect FBD</button>
+          </div>
+          ${st.angleLines.map((al) => `<div class="truss-hc-sub mono">${escHtml(al)}</div>`).join('')}
+          <div class="truss-hc-eq mono">${escHtml(st.eqFx)}</div>
+          <div class="truss-hc-eq mono">${escHtml(st.eqFy)}</div>
+          ${resultsHtml}
+        </div>
+      `);
+    });
+
+    if (hc.unsolvedByJointsMembers.length > 0) {
+      cards.push(`
+        <div class="truss-hc-card">
+          <div class="truss-hc-card-head">
+            <span class="truss-hc-step-badge amber">Matrix FEM</span>
+            <strong>Indeterminate / Compound Members Resolved via Direct Stiffness (${hc.unsolvedByJointsMembers.length})</strong>
+          </div>
+          <p class="truss-hc-desc">The remaining member(s) require compatibility equations (EA/L) and were solved exactly via the 2D Truss Direct Stiffness Method. Global equilibrium check: ∑Fx = ${fmtSigned(hc.equilibriumResidual.sumFx, 3)}, ∑Fy = ${fmtSigned(hc.equilibriumResidual.sumFy, 3)} ${escHtml(u.force)}.</p>
+        </div>
+      `);
+    }
+
+    container.innerHTML = cards.join('');
+    container.querySelectorAll<HTMLButtonElement>('[data-hc-open-fbd]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const jId = Number(btn.dataset.hcOpenFbd);
+        if (Number.isFinite(jId)) this.inspectJointFbd(jId);
+      });
+    });
+  }
+
+  private renderJointFbdInspector(): void {
+    const chipsEl = this.root.querySelector<HTMLElement>('#truss-fbd-chips');
+    const tbody = this.root.querySelector<HTMLElement>('#truss-fbd-tbody');
+    const canvas = this.root.querySelector<HTMLCanvasElement>('#truss-fbd-canvas');
+    if (!chipsEl || !tbody) return;
+
+    if (this.state.joints.length === 0) {
+      chipsEl.innerHTML = `<span class="truss-empty-cell">No joints defined yet</span>`;
+      tbody.innerHTML = `<tr><td colspan="7" class="truss-empty-cell">Add joints and members to inspect Joint FBD.</td></tr>`;
+      if (canvas) renderJointFbdCanvas(canvas, null, this.unitSystem);
+      return;
+    }
+
+    if (
+      this.selectedFbdJointId === null ||
+      !this.state.joints.some((j) => j.id === this.selectedFbdJointId)
+    ) {
+      this.selectedFbdJointId = this.state.joints[0].id;
+    }
+
+    chipsEl.innerHTML = this.state.joints
+      .map((j) => {
+        const active = j.id === this.selectedFbdJointId;
+        return `<button type="button" class="truss-joint-chip mono ${active ? 'active' : ''}" data-fbd-joint="${j.id}">${escHtml(j.label)}</button>`;
+      })
+      .join('');
+
+    chipsEl.querySelectorAll<HTMLButtonElement>('[data-fbd-joint]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.selectedFbdJointId = Number(btn.dataset.fbdJoint);
+        this.renderJointFbdInspector();
+      });
+    });
+
+    const fbd = buildJointFbdData(this.state, this.result, this.selectedFbdJointId);
+    if (canvas && this.activeSection === 'results' && this.activeResultsTab === 'fbd') {
+      renderJointFbdCanvas(canvas, fbd, this.unitSystem);
+    }
+
+    if (!fbd) {
+      tbody.innerHTML = `<tr><td colspan="7" class="truss-empty-cell">Select a joint above.</td></tr>`;
+      return;
+    }
+
+    const u = TRUSS_UNITS[this.unitSystem];
+    const rows = fbd.vectors.map((v) => {
+      let cls = '';
+      let stateLbl = v.subLabel;
+      if (v.kind === 'member') {
+        cls =
+          v.classification === 'T'
+            ? 'truss-val-tens'
+            : v.classification === 'C'
+              ? 'truss-val-comp'
+              : 'truss-val-zero';
+        const st =
+          v.classification === 'T'
+            ? 'Tension (+T)'
+            : v.classification === 'C'
+              ? 'Compression (−C)'
+              : 'Zero (0)';
+        stateLbl = `${v.subLabel} · ${st}`;
+      }
+      return `
+        <tr>
+          <td class="mono"><strong>${escHtml(v.label)}</strong></td>
+          <td class="${cls}">${escHtml(stateLbl)}</td>
+          <td class="num mono">${fmtVal(v.memberAxisDeg, 1)}°</td>
+          <td class="num mono">${fmtSigned(v.cosVal, 3)}</td>
+          <td class="num mono">${fmtSigned(v.sinVal, 3)}</td>
+          <td class="num mono ${cls}">${fmtSigned(v.fx, 2)}</td>
+          <td class="num mono ${cls}">${fmtSigned(v.fy, 2)}</td>
+        </tr>
+      `;
+    });
+
+    rows.push(`
+      <tr class="truss-fbd-total-row">
+        <td colspan="5"><strong>Equilibrium Check (∑Fx, ∑Fy)</strong></td>
+        <td class="num mono"><strong>${fmtSigned(fbd.sumFx, 2)} ${escHtml(u.force)}</strong></td>
+        <td class="num mono"><strong>${fmtSigned(fbd.sumFy, 2)} ${escHtml(u.force)}</strong></td>
+      </tr>
+    `);
+
+    tbody.innerHTML = rows.join('');
+  }
+
+  private renderMovingLoadAxlesList(): void {
+    const listEl = this.root.querySelector<HTMLElement>('#truss-ml-axles-list');
+    if (!listEl) return;
+    const u = TRUSS_UNITS[this.unitSystem];
+    listEl.innerHTML = this.movingAxleRows
+      .map(
+        (row, idx) => `
+      <div class="truss-ml-axle-chip">
+        <span class="truss-ml-axle-idx mono">P${idx + 1}</span>
+        <input type="number" step="any" min="0.1" class="field-input mono truss-ml-inp" data-ml-load="${idx}" value="${row.load}" aria-label="Axle ${idx + 1} load (${u.force})" />
+        <span class="truss-ml-unit">${escHtml(u.force)}</span>
+        ${
+          idx > 0
+            ? `<span class="truss-ml-unit">@</span>
+               <input type="number" step="any" min="0.1" class="field-input mono truss-ml-inp" data-ml-space="${idx}" value="${row.spacing}" aria-label="Spacing before axle ${idx + 1} (${u.len})" />
+               <span class="truss-ml-unit">${escHtml(u.len)}</span>`
+            : `<span class="truss-ml-unit">(Lead)</span>`
+        }
+        ${
+          this.movingAxleRows.length > 1
+            ? `<button type="button" class="truss-saved-icon-btn danger" data-ml-del="${idx}" title="Remove axle">&times;</button>`
+            : ''
+        }
+      </div>`
+      )
+      .join('');
+
+    listEl.querySelectorAll<HTMLInputElement>('[data-ml-load]').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const i = Number(inp.dataset.mlLoad);
+        const v = parseFloat(inp.value);
+        if (Number.isFinite(v) && v > 0 && this.movingAxleRows[i]) {
+          this.movingAxleRows[i].load = v;
+          this.recomputeMovingLoadEnvelope();
+        }
+      });
+    });
+
+    listEl.querySelectorAll<HTMLInputElement>('[data-ml-space]').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const i = Number(inp.dataset.mlSpace);
+        const v = parseFloat(inp.value);
+        if (Number.isFinite(v) && v >= 0 && this.movingAxleRows[i]) {
+          this.movingAxleRows[i].spacing = v;
+          this.recomputeMovingLoadEnvelope();
+        }
+      });
+    });
+
+    listEl.querySelectorAll<HTMLButtonElement>('[data-ml-del]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.dataset.mlDel);
+        if (this.movingAxleRows.length > 1) {
+          this.movingAxleRows.splice(i, 1);
+          if (this.movingAxleRows[0]) this.movingAxleRows[0].spacing = 0;
+          this.renderMovingLoadAxlesList();
+          this.recomputeMovingLoadEnvelope();
+        }
+      });
+    });
+  }
+
+  private buildMovingTraceCurve(
+    dir: 'ltr' | 'rtl'
+  ): Array<{ x: number; response: number }> {
+    const ild = this.ildResult;
+    if (!ild || !ild.valid || ild.points.length < 2) return [];
+    const axles = buildOffsetsFromSpacings(this.movingAxleRows);
+    if (axles.length === 0) return [];
+    const span = Math.max(1e-6, ild.xMax - ild.xMin);
+    const xs = new Set<number>();
+    const steps = 140;
+    for (let i = 0; i <= steps; i++) {
+      xs.add(Math.round((ild.xMin + (span * i) / steps) * 1e5) / 1e5);
+    }
+    for (const pt of ild.points) {
+      for (const ax of axles) {
+        const lx = dir === 'ltr' ? pt.x + ax.offset : pt.x - ax.offset;
+        if (lx >= ild.xMin - 1e-5 && lx <= ild.xMax + 1e-5) {
+          xs.add(Math.round(Math.max(ild.xMin, Math.min(ild.xMax, lx)) * 1e5) / 1e5);
+        }
+      }
+    }
+    const sorted = Array.from(xs).sort((a, b) => a - b);
+    return sorted.map((x) => ({
+      x,
+      response: evaluateTrussMovingVehicle(ild, axles, x, dir).totalResponse,
+    }));
+  }
+
+  private recomputeMovingLoadEnvelope(): void {
+    const kpiEl = this.root.querySelector<HTMLElement>('#truss-ml-kpis');
+    const slider = this.root.querySelector<HTMLInputElement>('#truss-ml-slider');
+    const liveEl = this.root.querySelector<HTMLElement>('#truss-ml-live-val');
+    const u = TRUSS_UNITS[this.unitSystem];
+    const ild = this.ildResult;
+
+    if (!ild || !ild.valid) {
+      this.movingEnvelope = null;
+      this.movingActiveEval = null;
+      this.movingTraceCurve = [];
+      if (kpiEl) kpiEl.innerHTML = `<div class="truss-saved-empty">Generate a valid ILD above to simulate moving vehicles.</div>`;
+      if (liveEl) liveEl.textContent = '—';
+      return;
+    }
+
+    const axles = buildOffsetsFromSpacings(this.movingAxleRows);
+    this.movingEnvelope = computeTrussMovingLoadEnvelope(ild, axles, this.movingDirection);
+
+    const wb = this.movingEnvelope.wheelbase;
+    const minS = ild.xMin;
+    const maxS = ild.xMax + wb;
+    if (slider) {
+      slider.min = String(minS);
+      slider.max = String(maxS);
+      slider.step = String(Math.max(0.02, (maxS - minS) / 200));
+    }
+
+    if (this.movingLoadOpen) {
+      if (this.movingEnvelope.maxAbs) {
+        this.movingLeadX = this.movingEnvelope.maxAbs.leadX;
+        this.movingPlayDir = this.movingEnvelope.maxAbs.direction;
+        this.movingActiveEval = this.movingEnvelope.maxAbs;
+      } else {
+        this.movingLeadX = ild.xMin;
+        this.movingPlayDir = this.movingDirection === 'rtl' ? 'rtl' : 'ltr';
+        this.movingActiveEval = evaluateTrussMovingVehicle(ild, axles, this.movingLeadX, this.movingPlayDir);
+      }
+      this.movingTraceCurve = this.buildMovingTraceCurve(this.movingPlayDir);
+      if (slider && this.movingLeadX !== null) {
+        slider.value = String(this.movingLeadX);
+      }
+      if (liveEl && this.movingActiveEval) {
+        const dirTxt = this.movingActiveEval.direction === 'ltr' ? 'L→R' : 'R←L';
+        liveEl.textContent = `${dirTxt} @ x=${fmtVal(this.movingActiveEval.leadX, 2)} ${u.len} ⇒ ${fmtSigned(this.movingActiveEval.totalResponse, 2)} ${u.force}`;
+      }
+    }
+
+    if (!kpiEl) return;
+    const isRxn = ild.target.kind === 'reaction';
+    const posLbl = isRxn ? 'Max Positive Reaction' : 'Max Tension (+T)';
+    const negLbl = isRxn ? 'Max Negative Reaction' : 'Max Compression (−C)';
+    const mp = this.movingEnvelope.maxPos;
+    const mn = this.movingEnvelope.minNeg;
+
+    kpiEl.innerHTML = `
+      <div class="truss-ml-kpi-card pos">
+        <div class="truss-ml-kpi-lbl">${posLbl}</div>
+        <div class="truss-ml-kpi-val mono truss-val-tens">${mp ? `${fmtSigned(mp.totalResponse, 2)} ${escHtml(u.force)}` : `0.00 ${escHtml(u.force)}`}</div>
+        <div class="truss-ml-kpi-sub">${mp ? `x = ${fmtVal(mp.leadX, 2)} ${escHtml(u.len)} (${mp.direction === 'ltr' ? 'L→R' : 'R←L'})` : 'No positive region'}</div>
+        ${mp ? `<button type="button" class="btn btn-ghost btn-sm truss-ml-jump-btn" id="truss-ml-jump-pos">Show Max (+)</button>` : ''}
+      </div>
+      <div class="truss-ml-kpi-card neg">
+        <div class="truss-ml-kpi-lbl">${negLbl}</div>
+        <div class="truss-ml-kpi-val mono truss-val-comp">${mn ? `${fmtSigned(mn.totalResponse, 2)} ${escHtml(u.force)}` : `0.00 ${escHtml(u.force)}`}</div>
+        <div class="truss-ml-kpi-sub">${mn ? `x = ${fmtVal(mn.leadX, 2)} ${escHtml(u.len)} (${mn.direction === 'ltr' ? 'L→R' : 'R←L'})` : 'No negative region'}</div>
+        ${mn ? `<button type="button" class="btn btn-ghost btn-sm truss-ml-jump-btn" id="truss-ml-jump-neg">Show Max (−)</button>` : ''}
+      </div>
+    `;
+
+    kpiEl.querySelector('#truss-ml-jump-pos')?.addEventListener('click', () => {
+      if (mp) {
+        this.stopMovingLoadAnim();
+        this.setMovingLoadPosition(mp.leadX, mp.direction);
+      }
+    });
+    kpiEl.querySelector('#truss-ml-jump-neg')?.addEventListener('click', () => {
+      if (mn) {
+        this.stopMovingLoadAnim();
+        this.setMovingLoadPosition(mn.leadX, mn.direction);
+      }
+    });
+
+    this.renderCanvases();
+  }
+
+  private setMovingLoadPosition(leadX: number, dir: 'ltr' | 'rtl'): void {
+    const ild = this.ildResult;
+    if (!ild || !ild.valid) return;
+    const u = TRUSS_UNITS[this.unitSystem];
+    const axles = buildOffsetsFromSpacings(this.movingAxleRows);
+    const dirChanged = dir !== this.movingPlayDir || this.movingTraceCurve.length === 0;
+    this.movingLeadX = leadX;
+    this.movingPlayDir = dir;
+    if (dirChanged) {
+      this.movingTraceCurve = this.buildMovingTraceCurve(dir);
+    }
+    this.movingActiveEval = evaluateTrussMovingVehicle(ild, axles, leadX, dir);
+    const slider = this.root.querySelector<HTMLInputElement>('#truss-ml-slider');
+    const liveEl = this.root.querySelector<HTMLElement>('#truss-ml-live-val');
+    if (slider) slider.value = String(leadX);
+    if (liveEl) {
+      const dirTxt = dir === 'ltr' ? 'L→R' : 'R←L';
+      liveEl.textContent = `${dirTxt} @ x=${fmtVal(leadX, 2)} ${u.len} ⇒ ${fmtSigned(this.movingActiveEval.totalResponse, 2)} ${u.force}`;
+    }
+    this.renderCanvases();
+  }
+
+  private stopMovingLoadAnim(): void {
+    this.movingPlaying = false;
+    if (this.movingRafId !== null) {
+      cancelAnimationFrame(this.movingRafId);
+      this.movingRafId = null;
+    }
+    const lbl = this.root.querySelector<HTMLElement>('#truss-ml-play-lbl');
+    if (lbl) lbl.innerHTML = '&#9654; Drive Vehicle';
+  }
+
+  private startMovingLoadAnim(): void {
+    const ild = this.ildResult;
+    if (!ild || !ild.valid) return;
+    this.stopMovingLoadAnim();
+    this.movingPlaying = true;
+    this.movingAnimStartTs = performance.now();
+    const dir: 'ltr' | 'rtl' = this.movingDirection === 'rtl' ? 'rtl' : 'ltr';
+    const axles = buildOffsetsFromSpacings(this.movingAxleRows);
+    const wb = axles.reduce((mx, a) => Math.max(mx, a.offset), 0);
+    const startX = dir === 'ltr' ? ild.xMin : ild.xMax;
+    const endX = dir === 'ltr' ? ild.xMax + wb : ild.xMin - wb;
+    const duration = 4200;
+    this.movingTraceCurve = this.buildMovingTraceCurve(dir);
+    const lbl = this.root.querySelector<HTMLElement>('#truss-ml-play-lbl');
+    if (lbl) lbl.innerHTML = '&#9646;&#9646; Pause';
+
+    const tick = (now: number) => {
+      if (!this.movingPlaying || this.activeSection !== 'ild') {
+        this.stopMovingLoadAnim();
+        return;
+      }
+      const frac = Math.min(1, (now - this.movingAnimStartTs) / duration);
+      const curX = startX + (endX - startX) * frac;
+      this.setMovingLoadPosition(curX, dir);
+      if (frac < 1) {
+        this.movingRafId = requestAnimationFrame(tick);
+      } else {
+        this.stopMovingLoadAnim();
+      }
+    };
+    this.movingRafId = requestAnimationFrame(tick);
   }
 
   private syncZoomButtonsUI(): void {
@@ -2248,8 +3856,8 @@ class TrussModuleController {
 
   private syncSavedTrayVisibility(): void {
     const tray = this.root.querySelector<HTMLElement>('#truss-saved-tray');
-    const btn = this.root.querySelector<HTMLButtonElement>('#truss-saved-toggle-btn');
-    const chev = this.root.querySelector<HTMLElement>('#truss-saved-chev');
+    const btn = document.getElementById('truss-saved-toggle-btn') as HTMLButtonElement | null;
+    const chev = document.getElementById('truss-saved-chev');
     if (tray) tray.style.display = this.savedTrayOpen ? 'block' : 'none';
     if (btn) btn.setAttribute('aria-expanded', this.savedTrayOpen ? 'true' : 'false');
     if (chev) chev.innerHTML = this.savedTrayOpen ? '&#9652;' : '&#9662;';
@@ -2387,7 +3995,7 @@ class TrussModuleController {
   }
 
   private renderSavedTrussesTray(): void {
-    const countEl = this.root.querySelector('#truss-saved-count');
+    const countEl = document.getElementById('truss-saved-count');
     const listEl = this.root.querySelector('#truss-saved-list');
     if (countEl) countEl.textContent = String(this.savedTrusses.length);
     if (!listEl) return;
@@ -2499,7 +4107,34 @@ class TrussModuleController {
       const hintEl = this.root.querySelector<HTMLElement>('#truss-scroll-hint');
       if (hintEl) hintEl.style.display = size.scrollable ? '' : 'none';
 
-      const { deformMultiplier, jointHits } = renderTrussSchematic(schemCanvas, this.state, this.result, {
+      const mlOverlay: TrussIldMovingLoadOverlay | null =
+        showIldOverlayOnFigure && this.movingLoadOpen && this.movingActiveEval
+          ? {
+              axles: this.movingActiveEval.axles.map((a) => ({
+                x: a.x,
+                load: a.load,
+                ordinate: a.ordinate,
+                onSpan: a.onSpan,
+              })),
+              leadX: this.movingActiveEval.leadX,
+              totalResponse: this.movingActiveEval.totalResponse,
+              direction: this.movingActiveEval.direction,
+              vehicleType: this.movingPresetKey,
+              traceCurve: this.movingTraceCurve,
+            }
+          : null;
+
+      const connectActive = this.connectMode && this.activeSection === 'model';
+      const showToolsOverlay = this.geomToolsOpen && this.activeSection === 'model' && !connectActive;
+      const connectPreview: TrussConnectPreview | null =
+        connectActive && this.connectStartJointId !== null
+          ? {
+              startJointId: this.connectStartJointId,
+              hoverJointId: this.hoveredJointId,
+              cursorPx: this.connectCursorPx,
+            }
+          : null;
+      const { deformMultiplier, jointHits, memberHits } = renderTrussSchematic(schemCanvas, this.state, this.result, {
         unitSystem: this.unitSystem,
         showJointIds: this.showJointIds,
         showMemberIds: this.showMemberIds,
@@ -2511,13 +4146,19 @@ class TrussModuleController {
         showDeformed: this.showDeformed,
         deformSlider: this.deformSlider,
         hoveredJointId: this.hoveredJointId,
+        hoveredMemberId: showToolsOverlay ? this.hoveredMemberId : null,
+        selectedMemberIds: showToolsOverlay ? this.selectedHelperMemberIds : undefined,
+        mirrorPreview: showToolsOverlay ? this.buildMirrorPreview() : null,
+        connectPreview,
         ildTarget: showIldOverlayOnFigure ? this.ildTarget : null,
         loadedJointIds: showIldOverlayOnFigure ? this.loadedJointIds : undefined,
         ildProbeX: showIldOverlayOnFigure ? this.ildProbeX : null,
         ildResult: showIldOverlayOnFigure ? this.ildResult : null,
+        movingLoad: mlOverlay,
         showLegendOnCanvas: false,
       });
       this.jointHits = jointHits;
+      this.memberHits = memberHits;
       const multEl = this.root.querySelector('#truss-deform-mult');
       if (multEl) {
         multEl.textContent =
@@ -2527,10 +4168,28 @@ class TrussModuleController {
 
     const ildCanvas = this.root.querySelector<HTMLCanvasElement>('#truss-ild-canvas');
     if (ildCanvas && this.activeSection === 'ild') {
+      const mlOverlay: TrussIldMovingLoadOverlay | null =
+        this.movingLoadOpen && this.movingActiveEval
+          ? {
+              axles: this.movingActiveEval.axles.map((a) => ({
+                x: a.x,
+                load: a.load,
+                ordinate: a.ordinate,
+                onSpan: a.onSpan,
+              })),
+              leadX: this.movingActiveEval.leadX,
+              totalResponse: this.movingActiveEval.totalResponse,
+              direction: this.movingActiveEval.direction,
+              vehicleType: this.movingPresetKey,
+              traceCurve: this.movingTraceCurve,
+            }
+          : null;
+
       if (this.ildResult) {
         this.ildViewport = renderTrussIldChart(ildCanvas, this.ildResult, {
           unitSystem: this.unitSystem,
           probeX: this.ildProbeX,
+          movingLoad: mlOverlay,
         });
       } else {
         this.ildViewport = renderTrussIldChart(
@@ -2552,6 +4211,14 @@ class TrussModuleController {
           },
           { unitSystem: this.unitSystem, probeX: null }
         );
+      }
+    }
+
+    if (this.activeSection === 'results' && this.activeResultsTab === 'fbd') {
+      const fbdCanvas = this.root.querySelector<HTMLCanvasElement>('#truss-fbd-canvas');
+      if (fbdCanvas && this.selectedFbdJointId !== null) {
+        const fbd = buildJointFbdData(this.state, this.result, this.selectedFbdJointId);
+        renderJointFbdCanvas(fbdCanvas, fbd, this.unitSystem);
       }
     }
   }

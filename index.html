@@ -145,9 +145,10 @@
     }
 
     html.dark .tab-btn.active {
-      background: #18181d;
-      color: var(--text-primary);
-      border-color: var(--border-strong);
+      background: rgba(59, 130, 246, 0.22);
+      color: #93c5fd;
+      border-color: rgba(96, 165, 250, 0.55);
+      box-shadow: 0 1px 6px rgba(37, 99, 235, 0.25);
     }
 
     *, *::before, *::after {
@@ -222,7 +223,7 @@
     .topbar-nav {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 6px;
       min-width: 0;
       overflow-x: auto;
       scrollbar-width: none;
@@ -234,13 +235,13 @@
 
     .nav-link-btn {
       appearance: none;
-      border: 1px solid transparent;
-      background: transparent;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
       color: var(--text-secondary);
       font-family: var(--font-sans);
       font-size: 13px;
       font-weight: 600;
-      padding: 7px 11px;
+      padding: 7px 12px;
       min-height: 36px;
       border-radius: var(--radius-md);
       cursor: pointer;
@@ -249,18 +250,232 @@
       gap: 6px;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 120ms ease;
     }
 
     .nav-link-btn:hover {
       color: var(--text-primary);
-      background: var(--bg-subtle);
+      background: var(--bg-header);
+      transform: translateY(-0.5px);
     }
 
     .nav-link-btn.active {
-      background: var(--accent-soft);
-      color: var(--accent);
-      border-color: var(--border);
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #ffffff;
+      border-color: #2563eb;
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.32);
+    }
+
+    /* Distinct colorful primary navigation accents (Light & Dark modes) */
+    .nav-link-btn[data-truss-nav="model"],
+    .nav-link-btn[data-ws-nav="model"] {
+      color: #1d4ed8;
+      background: rgba(37, 99, 235, 0.1);
+      border-color: rgba(37, 99, 235, 0.3);
+    }
+    .nav-link-btn[data-truss-nav="model"]:hover,
+    .nav-link-btn[data-ws-nav="model"]:hover {
+      background: rgba(37, 99, 235, 0.18);
+      border-color: rgba(37, 99, 235, 0.5);
+    }
+    .nav-link-btn[data-truss-nav="model"].active,
+    .nav-link-btn[data-ws-nav="model"].active {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #ffffff;
+      border-color: #3b82f6;
+      box-shadow: 0 3px 12px rgba(37, 99, 235, 0.38);
+    }
+
+    .nav-link-btn[data-truss-nav="ild"],
+    .nav-link-btn#open-ild-studio-btn {
+      color: #6d28d9;
+      background: rgba(124, 58, 237, 0.1);
+      border-color: rgba(124, 58, 237, 0.3);
+    }
+    .nav-link-btn[data-truss-nav="ild"]:hover,
+    .nav-link-btn#open-ild-studio-btn:hover {
+      background: rgba(124, 58, 237, 0.18);
+      border-color: rgba(124, 58, 237, 0.5);
+    }
+    .nav-link-btn[data-truss-nav="ild"].active {
+      background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+      color: #ffffff;
+      border-color: #8b5cf6;
+      box-shadow: 0 3px 12px rgba(124, 58, 237, 0.4);
+    }
+
+    .nav-link-btn[data-truss-nav="results"],
+    .nav-link-btn[data-ws-nav="reactions"] {
+      color: #047857;
+      background: rgba(5, 150, 105, 0.1);
+      border-color: rgba(5, 150, 105, 0.3);
+    }
+    .nav-link-btn[data-truss-nav="results"]:hover,
+    .nav-link-btn[data-ws-nav="reactions"]:hover {
+      background: rgba(5, 150, 105, 0.18);
+      border-color: rgba(5, 150, 105, 0.5);
+    }
+    .nav-link-btn[data-truss-nav="results"].active,
+    .nav-link-btn[data-ws-nav="reactions"].active {
+      background: linear-gradient(135deg, #059669 0%, #047857 100%);
+      color: #ffffff;
+      border-color: #10b981;
+      box-shadow: 0 3px 12px rgba(5, 150, 105, 0.38);
+    }
+
+    .nav-link-btn[data-ws-nav="diagrams"] {
+      color: #b45309;
+      background: rgba(217, 119, 6, 0.1);
+      border-color: rgba(217, 119, 6, 0.32);
+    }
+    .nav-link-btn[data-ws-nav="diagrams"]:hover {
+      background: rgba(217, 119, 6, 0.18);
+      border-color: rgba(217, 119, 6, 0.5);
+    }
+    .nav-link-btn[data-ws-nav="diagrams"].active {
+      background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+      color: #ffffff;
+      border-color: #f59e0b;
+      box-shadow: 0 3px 12px rgba(217, 119, 6, 0.38);
+    }
+
+    .nav-link-btn#open-reallife-sim-btn {
+      color: #0369a1;
+      background: rgba(2, 132, 199, 0.1);
+      border-color: rgba(2, 132, 199, 0.3);
+    }
+    .nav-link-btn#open-reallife-sim-btn:hover {
+      background: rgba(2, 132, 199, 0.18);
+      border-color: rgba(2, 132, 199, 0.5);
+    }
+
+    .nav-link-btn#scan-beam-btn {
+      color: #c2410c;
+      background: rgba(234, 88, 12, 0.1);
+      border-color: rgba(234, 88, 12, 0.3);
+    }
+    .nav-link-btn#scan-beam-btn:hover {
+      background: rgba(234, 88, 12, 0.18);
+      border-color: rgba(234, 88, 12, 0.5);
+    }
+
+    html.dark .nav-link-btn[data-truss-nav="model"],
+    html.dark .nav-link-btn[data-ws-nav="model"] {
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.14);
+      border-color: rgba(96, 165, 250, 0.34);
+    }
+    html.dark .nav-link-btn[data-truss-nav="model"]:hover,
+    html.dark .nav-link-btn[data-ws-nav="model"]:hover {
+      background: rgba(59, 130, 246, 0.24);
+      border-color: rgba(96, 165, 250, 0.55);
+    }
+    html.dark .nav-link-btn[data-truss-nav="model"].active,
+    html.dark .nav-link-btn[data-ws-nav="model"].active {
+      color: #ffffff;
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      border-color: #60a5fa;
+    }
+
+    html.dark .nav-link-btn[data-truss-nav="ild"],
+    html.dark .nav-link-btn#open-ild-studio-btn {
+      color: #d8b4fe;
+      background: rgba(139, 92, 246, 0.15);
+      border-color: rgba(167, 139, 250, 0.36);
+    }
+    html.dark .nav-link-btn[data-truss-nav="ild"]:hover,
+    html.dark .nav-link-btn#open-ild-studio-btn:hover {
+      background: rgba(139, 92, 246, 0.26);
+      border-color: rgba(167, 139, 250, 0.58);
+    }
+    html.dark .nav-link-btn[data-truss-nav="ild"].active {
+      color: #ffffff;
+      background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+      border-color: #a78bfa;
+    }
+
+    html.dark .nav-link-btn[data-truss-nav="results"],
+    html.dark .nav-link-btn[data-ws-nav="reactions"] {
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+    html.dark .nav-link-btn[data-truss-nav="results"]:hover,
+    html.dark .nav-link-btn[data-ws-nav="reactions"]:hover {
+      background: rgba(16, 185, 129, 0.24);
+      border-color: rgba(52, 211, 153, 0.58);
+    }
+    html.dark .nav-link-btn[data-truss-nav="results"].active,
+    html.dark .nav-link-btn[data-ws-nav="reactions"].active {
+      color: #ffffff;
+      background: linear-gradient(135deg, #059669 0%, #047857 100%);
+      border-color: #34d399;
+    }
+
+    html.dark .nav-link-btn[data-ws-nav="diagrams"] {
+      color: #fcd34d;
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+    html.dark .nav-link-btn[data-ws-nav="diagrams"]:hover {
+      background: rgba(245, 158, 11, 0.24);
+      border-color: rgba(251, 191, 36, 0.58);
+    }
+    html.dark .nav-link-btn[data-ws-nav="diagrams"].active {
+      color: #ffffff;
+      background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+      border-color: #fbbf24;
+    }
+
+    html.dark .nav-link-btn#open-reallife-sim-btn {
+      color: #7dd3fc;
+      background: rgba(14, 165, 233, 0.14);
+      border-color: rgba(56, 189, 248, 0.34);
+    }
+    html.dark .nav-link-btn#open-reallife-sim-btn:hover {
+      background: rgba(14, 165, 233, 0.24);
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+
+    html.dark .nav-link-btn#scan-beam-btn {
+      color: #fdba74;
+      background: rgba(249, 115, 22, 0.14);
+      border-color: rgba(251, 146, 60, 0.34);
+    }
+    html.dark .nav-link-btn#scan-beam-btn:hover {
+      background: rgba(249, 115, 22, 0.24);
+      border-color: rgba(251, 146, 60, 0.55);
+    }
+
+    /* Key Topbar Action Colors */
+    #project-menu-btn {
+      color: #4338ca;
+      background: rgba(79, 70, 229, 0.09);
+      border-color: rgba(79, 70, 229, 0.3);
+    }
+    #project-menu-btn:hover {
+      background: rgba(79, 70, 229, 0.16);
+      border-color: rgba(79, 70, 229, 0.48);
+    }
+    html.dark #project-menu-btn {
+      color: #c7d2fe;
+      background: rgba(99, 102, 241, 0.16);
+      border-color: rgba(129, 140, 248, 0.38);
+    }
+    html.dark #project-menu-btn:hover {
+      background: rgba(99, 102, 241, 0.26);
+      border-color: rgba(129, 140, 248, 0.6);
+    }
+
+    #export-pdf-btn {
+      background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+      color: #ffffff;
+      border-color: rgba(99, 102, 241, 0.65);
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);
+    }
+    #export-pdf-btn:hover {
+      background: linear-gradient(135deg, #1d4ed8 0%, #4338ca 100%);
+      color: #ffffff;
     }
 
     .nav-divider {
@@ -591,7 +806,7 @@
     .workspace {
       max-width: 1440px;
       margin: 0 auto;
-      padding: 18px 20px 42px;
+      padding: 18px 20px 16px;
       display: flex;
       flex-direction: column;
       gap: 16px;
@@ -3165,7 +3380,14 @@
       }
     }
 
-    /* App Footer: Version & Developer Option */
+    /* App Footer: Version & Developer Option (shared across Beam & Truss) */
+    .app-footer-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 0 20px 36px;
+      width: 100%;
+    }
+
     .app-footer {
       margin-top: 2px;
     }
@@ -3196,18 +3418,57 @@
 
     .app-footer-ver-val {
       font-weight: 600;
-      color: var(--accent);
+      color: #2563eb;
+    }
+
+    html.dark .app-footer-ver-val {
+      color: #60a5fa;
+    }
+
+    #developer-toggle-btn {
+      color: #be185d;
+      background: rgba(219, 39, 119, 0.08);
+      border-color: rgba(219, 39, 119, 0.28);
+    }
+
+    #developer-toggle-btn:hover {
+      background: rgba(219, 39, 119, 0.16);
+      border-color: rgba(219, 39, 119, 0.45);
+    }
+
+    html.dark #developer-toggle-btn {
+      color: #f9a8d4;
+      background: rgba(236, 72, 153, 0.14);
+      border-color: rgba(244, 114, 182, 0.36);
+    }
+
+    html.dark #developer-toggle-btn:hover {
+      background: rgba(236, 72, 153, 0.24);
+      border-color: rgba(244, 114, 182, 0.56);
     }
 
     .developer-panel {
       display: none;
-      padding: 14px 16px 16px;
+      padding: 16px;
       border-top: 1px solid var(--border);
       background: var(--bg-surface);
     }
 
     .developer-panel.open {
       display: block;
+    }
+
+    .developer-panel-grid {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .developer-info-col {
+      min-width: 220px;
+      flex: 1 1 260px;
     }
 
     .developer-eyebrow {
@@ -3220,10 +3481,10 @@
     }
 
     .developer-name {
-      font-size: 14.5px;
+      font-size: 15px;
       font-weight: 700;
       color: var(--text-primary);
-      margin: 0 0 3px;
+      margin: 0 0 4px;
     }
 
     .developer-line {
@@ -3231,6 +3492,47 @@
       color: var(--text-secondary);
       line-height: 1.5;
       margin: 0;
+    }
+
+    .developer-support-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-header);
+    }
+
+    .developer-support-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #be185d;
+      letter-spacing: 0.01em;
+      text-align: center;
+    }
+
+    html.dark .developer-support-title {
+      color: #f472b6;
+    }
+
+    .developer-qr-frame {
+      background: #ffffff;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .developer-qr-img {
+      display: block;
+      width: 170px;
+      height: 170px;
+      object-fit: contain;
     }
 
     /* Responsive adjustments & mobile touch ergonomics */
@@ -3274,8 +3576,11 @@
         font-size: 12.5px;
       }
       .workspace {
-        padding: 12px 14px 32px;
+        padding: 12px 14px 14px;
         gap: 14px;
+      }
+      .app-footer-shell {
+        padding: 0 14px 28px;
       }
       .diagram-expand-btn {
         min-height: 38px;
@@ -3301,43 +3606,32 @@
     }
 
     .app-mode-switcher .seg-btn {
-      padding: 6px 11px;
+      padding: 6px 12px;
       min-height: 32px;
       font-size: 12.5px;
       white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .app-mode-switcher #mode-beam-btn.active {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+    }
+
+    .app-mode-switcher #mode-truss-btn.active {
+      background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(13, 148, 136, 0.35);
     }
 
     .truss-workspace {
       display: flex;
       flex-direction: column;
       gap: 16px;
-      max-width: 1180px;
+      max-width: 1440px;
       margin: 0 auto;
       width: 100%;
-    }
-
-    .truss-topbar-strip {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px 14px;
-      padding: 10px 16px;
-      flex-wrap: wrap;
-    }
-
-    .truss-strip-left,
-    .truss-strip-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .truss-preset-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
     }
 
     .truss-inline-lbl {
@@ -3345,11 +3639,6 @@
       font-weight: 600;
       color: var(--text-secondary);
       white-space: nowrap;
-    }
-
-    .truss-preset-select {
-      min-width: 245px;
-      max-width: 100%;
     }
 
     /* Collapsible Offline Saved Trusses Tray */
@@ -3851,24 +4140,6 @@
       margin-top: 4px;
     }
 
-    /* Single-Focus Section Switcher */
-    .truss-section-bar {
-      display: flex;
-      align-items: center;
-      justify-content: flex-start;
-    }
-
-    .truss-section-seg {
-      width: fit-content;
-      max-width: 100%;
-    }
-
-    .truss-section-seg .seg-btn {
-      padding: 7px 14px;
-      font-size: 12.5px;
-      white-space: nowrap;
-    }
-
     .truss-section-pane {
       display: none;
     }
@@ -4278,6 +4549,781 @@
         font-size: 12px;
       }
     }
+    /* =====================================================================
+       NEW ENGINEERING & UX UPGRADES (UNDO/REDO, GEOMETRY HELPERS,
+       MOVING LOAD ENVELOPE, STEP-BY-STEP HAND CALC, JOINT FBD INSPECTOR)
+       ===================================================================== */
+    .truss-tab-bar-shell {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px;
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .truss-tab-bar-shell .truss-tab-bar {
+      padding: 0;
+      border-bottom: none;
+      background: transparent;
+      flex: 1 1 340px;
+    }
+
+    .truss-undo-group,
+    .beam-undo-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .truss-undo-btn,
+    .beam-undo-btn {
+      min-height: 30px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      gap: 4px;
+    }
+
+    .truss-undo-btn:disabled,
+    .beam-undo-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .truss-connect-btn {
+      color: #0369a1;
+      border-color: rgba(14, 165, 233, 0.35);
+      background: rgba(14, 165, 233, 0.08);
+    }
+
+    .truss-connect-btn:hover {
+      background: rgba(14, 165, 233, 0.16);
+      border-color: rgba(14, 165, 233, 0.55);
+    }
+
+    .truss-connect-btn.active {
+      color: #ffffff;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: rgba(2, 132, 199, 0.7);
+      box-shadow: 0 2px 10px rgba(14, 165, 233, 0.3);
+    }
+
+    html.dark .truss-connect-btn {
+      color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    html.dark .truss-connect-btn:hover {
+      background: rgba(56, 189, 248, 0.22);
+    }
+
+    html.dark .truss-connect-btn.active {
+      color: #ffffff;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: rgba(56, 189, 248, 0.8);
+      box-shadow: 0 2px 12px rgba(56, 189, 248, 0.35);
+    }
+
+    /* Guided Empty-State & Quick Geometry Helpers */
+    .truss-empty-guide {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      border: 1px dashed rgba(37, 99, 235, 0.45);
+      background: rgba(37, 99, 235, 0.06);
+      border-radius: var(--radius-md);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    html.dark .truss-empty-guide {
+      border-color: rgba(96, 165, 250, 0.45);
+      background: rgba(59, 130, 246, 0.1);
+    }
+
+    .truss-empty-guide strong {
+      color: var(--text-primary);
+    }
+
+    .truss-empty-guide-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .truss-geom-helpers {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-header);
+    }
+
+    .truss-geom-row {
+      display: flex;
+      align-items: center;
+      gap: 8px 10px;
+      flex-wrap: wrap;
+    }
+
+    .truss-sel-count {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      color: var(--text-muted);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+    }
+
+    .truss-sel-count.has-sel {
+      color: #0f766e;
+      border-color: rgba(13, 148, 136, 0.45);
+      background: rgba(13, 148, 136, 0.12);
+    }
+
+    html.dark .truss-sel-count.has-sel {
+      color: #5eead4;
+      border-color: rgba(45, 212, 191, 0.45);
+      background: rgba(20, 184, 166, 0.16);
+    }
+
+    .truss-mini-act-btn {
+      min-height: 24px !important;
+      padding: 2px 8px !important;
+      font-size: 11px !important;
+    }
+
+    .truss-sel-chips {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      flex: 1 1 220px;
+      max-height: 64px;
+      overflow-y: auto;
+    }
+
+    .truss-sel-chip {
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .truss-sel-chip:hover {
+      border-color: #14b8a6;
+      color: var(--text-primary);
+    }
+
+    .truss-sel-chip.active {
+      color: #ffffff;
+      background: #0d9488;
+      border-color: #0d9488;
+    }
+
+    html.dark .truss-sel-chip.active {
+      color: #042f2e;
+      background: #2dd4bf;
+      border-color: #2dd4bf;
+    }
+
+    .truss-helper-btn {
+      min-height: 30px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      color: #0f766e;
+      border-color: rgba(13, 148, 136, 0.35);
+      background: rgba(13, 148, 136, 0.08);
+    }
+
+    .truss-helper-btn:hover,
+    .truss-helper-btn.active {
+      background: rgba(13, 148, 136, 0.2);
+      border-color: rgba(13, 148, 136, 0.65);
+    }
+
+    html.dark .truss-helper-btn {
+      color: #5eead4;
+      border-color: rgba(45, 212, 191, 0.35);
+      background: rgba(20, 184, 166, 0.12);
+    }
+
+    html.dark .truss-helper-btn:hover,
+    html.dark .truss-helper-btn.active {
+      background: rgba(20, 184, 166, 0.26);
+      border-color: rgba(45, 212, 191, 0.7);
+    }
+
+    .truss-repeat-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .truss-repeat-inp {
+      width: 64px !important;
+      min-height: 30px !important;
+      padding: 3px 7px !important;
+      font-size: 12px !important;
+    }
+
+    .truss-repeat-sel {
+      width: 54px !important;
+      min-height: 30px !important;
+      padding: 3px 6px !important;
+      font-size: 12px !important;
+    }
+
+    .truss-mirror-panel {
+      display: flex;
+      align-items: center;
+      gap: 8px 10px;
+      flex-wrap: wrap;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px dashed rgba(245, 158, 11, 0.55);
+      background: rgba(245, 158, 11, 0.07);
+    }
+
+    html.dark .truss-mirror-panel {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.09);
+    }
+
+    .truss-mirror-seg .seg-btn {
+      padding: 4px 9px;
+      font-size: 11px;
+    }
+
+    .truss-mirror-inputs {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .truss-mirror-pt-inp {
+      width: 54px !important;
+      min-height: 28px !important;
+      padding: 2px 6px !important;
+      font-size: 11.5px !important;
+    }
+
+    .truss-mirror-hint {
+      font-size: 11px;
+      color: #d97706;
+      font-weight: 500;
+    }
+
+    html.dark .truss-mirror-hint {
+      color: #fbbf24;
+    }
+
+    .truss-mirror-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+    }
+
+    /* Moving Load Envelope (Truss & Beam ILD) */
+    .truss-ml-section,
+    .beam-ml-card {
+      border-top: 1px solid var(--border);
+      background: var(--bg-surface);
+      padding: 12px 16px;
+    }
+
+    .beam-ml-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-header);
+    }
+
+    /* Clean Minimalist Option Switcher Bars (Beam Model, Reactions, ILD Studio) */
+    .form-note {
+      display: none !important;
+    }
+
+    .beam-opt-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .beam-opt-pills {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+    }
+
+    .beam-opt-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .beam-opt-btn:hover {
+      color: var(--text-primary);
+      background: var(--bg-subtle);
+    }
+
+    .beam-opt-btn.active {
+      color: #ffffff;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      border-color: rgba(37, 99, 235, 0.4);
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+    }
+
+    .beam-opt-btn.opt-violet.active {
+      background: linear-gradient(135deg, #7c3aed, #6366f1);
+      border-color: rgba(124, 58, 237, 0.4);
+      box-shadow: 0 2px 8px rgba(124, 58, 237, 0.25);
+    }
+
+    .beam-opt-btn.opt-emerald.active {
+      background: linear-gradient(135deg, #059669, #0d9488);
+      border-color: rgba(5, 150, 105, 0.4);
+      box-shadow: 0 2px 8px rgba(5, 150, 105, 0.25);
+    }
+
+    .beam-opt-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: rgba(128, 128, 140, 0.16);
+      color: inherit;
+    }
+
+    .beam-opt-btn.active .beam-opt-badge {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .beam-opt-hidden {
+      display: none !important;
+    }
+
+    .modeling-grid.single-col {
+      grid-template-columns: 1fr !important;
+    }
+
+    .summary-grid.single-col {
+      grid-template-columns: 1fr !important;
+    }
+
+    .ild-extra-toggles {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .truss-ml-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .truss-ml-head-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .truss-ml-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .truss-ml-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .truss-ml-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .truss-ml-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      flex-wrap: wrap;
+    }
+
+    .truss-ml-preset-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .truss-ml-preset-sel {
+      min-width: 210px;
+      min-height: 32px;
+      font-size: 12px;
+    }
+
+    .truss-ml-dir-seg .seg-btn {
+      padding: 4px 10px;
+      min-height: 28px;
+      font-size: 11.5px;
+    }
+
+    .truss-ml-axles-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .truss-ml-axles-list {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .truss-ml-axle-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 7px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-header);
+      font-size: 11.5px;
+    }
+
+    .truss-ml-axle-idx {
+      font-weight: 700;
+      color: #d97706;
+    }
+
+    html.dark .truss-ml-axle-idx {
+      color: #fbbf24;
+    }
+
+    .truss-ml-inp {
+      width: 58px !important;
+      min-height: 26px !important;
+      padding: 2px 6px !important;
+      font-size: 11.5px !important;
+    }
+
+    .truss-ml-unit {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .truss-ml-scrub-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .truss-ml-slider {
+      flex: 1 1 180px;
+      accent-color: #d97706;
+      cursor: pointer;
+    }
+
+    .truss-ml-live-val {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .truss-ml-kpis {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .truss-ml-kpis {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .truss-ml-kpi-card {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-header);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .truss-ml-kpi-card.pos {
+      border-left: 3px solid #2563eb;
+    }
+
+    .truss-ml-kpi-card.neg {
+      border-left: 3px solid #dc2626;
+    }
+
+    .truss-ml-kpi-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+    }
+
+    .truss-ml-kpi-val {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .truss-ml-kpi-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .truss-ml-jump-btn {
+      align-self: flex-start;
+      margin-top: 4px;
+      min-height: 26px;
+      padding: 2px 9px;
+      font-size: 11px;
+    }
+
+    /* Step-by-Step Hand-Calculation Cards (Truss & Beam) */
+    .truss-res-seg {
+      max-width: 100%;
+      overflow-x: auto;
+    }
+
+    .truss-hc-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .truss-hc-top-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .truss-hc-top-text strong {
+      font-size: 13.5px;
+      color: var(--text-primary);
+    }
+
+    .truss-hc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .truss-hc-card {
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-header);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .truss-hc-card.warn {
+      border-color: var(--danger-border);
+      background: var(--danger-soft);
+    }
+
+    .truss-hc-card-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+
+    .truss-hc-fbd-btn {
+      margin-left: auto;
+    }
+
+    .truss-hc-step-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: var(--radius-sm);
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+    }
+
+    .truss-hc-step-badge.blue {
+      background: rgba(37, 99, 235, 0.14);
+      color: #2563eb;
+      border-color: rgba(37, 99, 235, 0.35);
+    }
+
+    .truss-hc-step-badge.emerald {
+      background: rgba(5, 150, 105, 0.14);
+      color: #059669;
+      border-color: rgba(5, 150, 105, 0.35);
+    }
+
+    .truss-hc-step-badge.violet {
+      background: rgba(124, 58, 237, 0.14);
+      color: #7c3aed;
+      border-color: rgba(124, 58, 237, 0.35);
+    }
+
+    .truss-hc-step-badge.amber {
+      background: rgba(217, 119, 6, 0.14);
+      color: #d97706;
+      border-color: rgba(217, 119, 6, 0.35);
+    }
+
+    html.dark .truss-hc-step-badge.blue { color: #93c5fd; }
+    html.dark .truss-hc-step-badge.emerald { color: #6ee7b7; }
+    html.dark .truss-hc-step-badge.violet { color: #d8b4fe; }
+    html.dark .truss-hc-step-badge.amber { color: #fcd34d; }
+
+    .truss-hc-eq {
+      font-size: 12px;
+      color: var(--text-primary);
+      padding: 5px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      overflow-x: auto;
+    }
+
+    .truss-hc-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .truss-hc-desc {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .truss-hc-result-line {
+      font-size: 12.5px;
+      color: var(--text-primary);
+      padding-left: 4px;
+    }
+
+    /* Interactive Joint Free-Body Diagram (FBD) Inspector */
+    .truss-fbd-picker-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .truss-fbd-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .truss-fbd-grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 420px) minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .truss-fbd-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .truss-fbd-canvas-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: var(--bg-surface);
+    }
+
+    .truss-fbd-canvas {
+      display: block;
+      width: 100%;
+      height: 310px;
+    }
+
+    .truss-fbd-total-row td {
+      background: var(--bg-header);
+      border-top: 2px solid var(--border-strong);
+    }
+
+    .beam-hc-panel-body {
+      padding: 14px 16px 16px;
+    }
   </style>
 </head>
 <body>
@@ -4316,8 +5362,6 @@
         <button type="button" class="nav-link-btn" data-ws-nav="reactions">Reactions</button>
         <span class="nav-divider" aria-hidden="true"></span>
         <button type="button" class="nav-link-btn" id="open-ild-studio-btn" title="Open Influence Line Diagram (ILD) Studio with PDF export">ILD Studio</button>
-        <button type="button" class="nav-link-btn" id="open-reallife-sim-btn" title="Open Real-Life Structural Beam Simulator">Simulator</button>
-        <button type="button" class="nav-link-btn" id="scan-beam-btn" title="Build a beam from plain text or the universal template">Text to Beam</button>
       </nav>
 
       <nav class="topbar-nav" id="topbar-nav-truss" style="display:none" aria-label="Truss Workspace Sections">
@@ -4373,50 +5417,89 @@
   </header>
 
   <div class="project-menu-popover" id="project-menu-popover" role="menu" aria-label="Project Options">
-    <div class="project-menu-section-lbl">Example Presets</div>
-    <select id="preset-select" class="select-control project-menu-select" aria-label="Load example beam preset">
-      <option value="">Load Preset...</option>
-      <option value="simple_clean">Simple Beam (Default)</option>
-      <option value="simple_udl">Simply Supported + UDL</option>
-      <option value="cantilever">Cantilever + Point &amp; Moment</option>
-      <option value="continuous_2span">2-Span Continuous + Trap. Load</option>
-      <option value="gerber_hinge">Gerber Beam (Internal Hinge)</option>
-      <option value="nonprismatic_settlement">Non-Prismatic + Support Settlement</option>
-      <option value="custom_truss">Custom Truss Builder (By Coordinates)</option>
-    </select>
-    <div class="project-menu-divider"></div>
-    <div class="project-menu-section-lbl">Beam Workspace</div>
-    <button type="button" class="project-menu-item" id="save-html-btn" title="Save current beam for 1-click loading">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
-        <polyline points="17 21 17 13 7 13 7 21"></polyline>
-        <polyline points="7 3 7 8 15 8"></polyline>
-      </svg>
-      <span id="save-btn-label">Save</span>
-    </button>
-    <button type="button" class="project-menu-item" id="saved-beams-toggle-btn" aria-expanded="false" aria-controls="saved-beams-tray" title="Open, load, or rename saved beams">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-      </svg>
-      <span>Saved Beams (<span id="saved-beams-count">0</span>)</span>
-      <span id="saved-beams-chevron" style="margin-left:auto" aria-hidden="true">&#9662;</span>
-    </button>
-    <button type="button" class="project-menu-item" id="history-btn" title="View step-by-step history of this beam">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
-        <polyline points="3 3 3 8 8 8"></polyline>
-        <polyline points="12 7 12 12 15 14"></polyline>
-      </svg>
-      <span>History (<span id="history-count">0</span>)</span>
-    </button>
-    <div class="project-menu-divider"></div>
-    <button type="button" class="project-menu-item project-menu-item-danger" id="new-beam-btn" title="Reset everything to start a fresh beam">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <polyline points="1 4 1 10 7 10"></polyline>
-        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
-      </svg>
-      <span>New Beam (Reset)</span>
-    </button>
+    <div id="project-menu-beam-content">
+      <div class="project-menu-section-lbl">Example Presets</div>
+      <select id="preset-select" class="select-control project-menu-select" aria-label="Load example beam preset">
+        <option value="">Load Preset...</option>
+        <option value="simple_clean">Simple Beam (Default)</option>
+        <option value="simple_udl">Simply Supported + UDL</option>
+        <option value="cantilever">Cantilever + Point &amp; Moment</option>
+        <option value="continuous_2span">2-Span Continuous + Trap. Load</option>
+        <option value="gerber_hinge">Gerber Beam (Internal Hinge)</option>
+        <option value="nonprismatic_settlement">Non-Prismatic + Support Settlement</option>
+        <option value="custom_truss">Custom Truss Builder (By Coordinates)</option>
+      </select>
+      <div class="project-menu-divider"></div>
+      <div class="project-menu-section-lbl">Beam Workspace</div>
+      <button type="button" class="project-menu-item" id="save-html-btn" title="Save current beam for 1-click loading">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+          <polyline points="17 21 17 13 7 13 7 21"></polyline>
+          <polyline points="7 3 7 8 15 8"></polyline>
+        </svg>
+        <span id="save-btn-label">Save</span>
+      </button>
+      <button type="button" class="project-menu-item" id="saved-beams-toggle-btn" aria-expanded="false" aria-controls="saved-beams-tray" title="Open, load, or rename saved beams">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <span>Saved Beams (<span id="saved-beams-count">0</span>)</span>
+        <span id="saved-beams-chevron" style="margin-left:auto" aria-hidden="true">&#9662;</span>
+      </button>
+      <button type="button" class="project-menu-item" id="history-btn" title="View step-by-step history of this beam">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+          <polyline points="3 3 3 8 8 8"></polyline>
+          <polyline points="12 7 12 12 15 14"></polyline>
+        </svg>
+        <span>History (<span id="history-count">0</span>)</span>
+      </button>
+      <div class="project-menu-divider"></div>
+      <button type="button" class="project-menu-item project-menu-item-danger" id="new-beam-btn" title="Reset everything to start a fresh beam">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="1 4 1 10 7 10"></polyline>
+          <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+        </svg>
+        <span>New Beam (Reset)</span>
+      </button>
+    </div>
+
+    <div id="project-menu-truss-content" style="display:none">
+      <div class="project-menu-section-lbl">Truss Presets</div>
+      <select id="truss-preset-select" class="select-control project-menu-select" aria-label="Load Truss Preset"></select>
+      <div class="project-menu-divider"></div>
+      <div class="project-menu-section-lbl">Truss Workspace</div>
+      <button type="button" class="project-menu-item" id="truss-custom-btn" title="Start a blank custom truss built by coordinates">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        <span>New Custom Truss</span>
+      </button>
+      <button type="button" class="project-menu-item" id="truss-save-btn" title="Save current truss offline">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+          <polyline points="17 21 17 13 7 13 7 21"></polyline>
+          <polyline points="7 3 7 8 15 8"></polyline>
+        </svg>
+        <span>Save Truss</span>
+      </button>
+      <button type="button" class="project-menu-item" id="truss-saved-toggle-btn" aria-expanded="false" title="Open saved trusses">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <span>Saved Trusses (<span id="truss-saved-count">0</span>)</span>
+        <span id="truss-saved-chev" style="margin-left:auto" aria-hidden="true">&#9662;</span>
+      </button>
+      <div class="project-menu-divider"></div>
+      <button type="button" class="project-menu-item project-menu-item-danger" id="truss-reset-btn" title="Reset active truss">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="1 4 1 10 7 10"></polyline>
+          <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+        </svg>
+        <span>Reset Truss</span>
+      </button>
+    </div>
   </div>
 
   <main class="workspace" id="main-workspace" data-view="model">
@@ -4444,11 +5527,22 @@
       </div>
     </section>
 
-    <!-- 2. Beam Baseline Properties (Model View) -->
-    <section class="panel" data-ws-view="model" aria-label="Beam Properties">
+    <!-- Clean Model Options Bar (Only active option panel shows below diagram) -->
+    <div class="beam-opt-bar" data-ws-view="model" role="tablist" aria-label="Beam model options">
+      <div class="beam-opt-pills">
+        <button type="button" class="beam-opt-btn active" data-beam-model-opt="builder">Add / Edit</button>
+        <button type="button" class="beam-opt-btn opt-emerald" data-beam-model-opt="props">Beam Properties</button>
+        <button type="button" class="beam-opt-btn opt-violet" data-beam-model-opt="inventory">
+          <span>Elements</span>
+          <span class="beam-opt-badge mono" id="beam-opt-elem-count">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 2. Beam Baseline Properties (Model View — shown when "Beam Properties" clicked) -->
+    <section class="panel beam-opt-hidden" data-ws-view="model" id="beam-props-panel" aria-label="Beam Properties">
       <div class="panel-header">
-        <h2 class="panel-title">Beam Baseline Properties</h2>
-        <span class="meta-inline">Applies across full span unless overridden by Custom EI Sections</span>
+        <h2 class="panel-title">Beam Properties</h2>
       </div>
       <div class="props-bar">
         <div class="field">
@@ -4474,12 +5568,30 @@
     </section>
 
     <!-- 3. Interactive Modeling Control Panel & Itemized Inventory (Model View) -->
-    <section class="modeling-grid" data-ws-view="model" aria-label="Interactive Beam Modeling Controls">
+    <section class="modeling-grid single-col" data-ws-view="model" id="beam-modeling-grid" aria-label="Interactive Beam Modeling Controls">
       <!-- Left: Add / Edit Builder Form -->
       <div class="panel" id="builder-panel">
         <div class="panel-header">
           <h2 class="panel-title" id="builder-panel-title">Add Model Element</h2>
-          <span class="meta-inline" id="builder-edit-indicator"></span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="meta-inline" id="builder-edit-indicator"></span>
+            <div class="beam-undo-group" role="group" aria-label="Beam Undo and Redo">
+              <button type="button" class="btn btn-ghost btn-sm beam-undo-btn" id="beam-undo-btn" disabled title="Undo last beam edit (Ctrl+Z)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="9 14 4 9 9 4"></polyline>
+                  <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+                </svg>
+                <span>Undo</span>
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm beam-undo-btn" id="beam-redo-btn" disabled title="Redo beam edit (Ctrl+Y)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="15 14 20 9 15 4"></polyline>
+                  <path d="M4 20v-7a4 4 0 0 1 4-4h12"></path>
+                </svg>
+                <span>Redo</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         <div class="tab-bar" role="tablist" aria-label="Element Category">
@@ -4665,10 +5777,10 @@
         </form>
       </div>
 
-      <!-- Right: Itemized Model Elements List -->
-      <div class="panel">
+      <!-- Right: Itemized Model Elements List (shown when "Elements" clicked) -->
+      <div class="panel beam-opt-hidden" id="beam-inventory-panel">
         <div class="panel-header">
-          <h2 class="panel-title">Model Elements Inventory</h2>
+          <h2 class="panel-title">Model Elements</h2>
           <button type="button" class="btn btn-ghost btn-sm" id="clear-loads-btn">Clear Loads</button>
         </div>
 
@@ -4712,22 +5824,20 @@
       </div>
     </section>
 
-    <!-- Quick Navigation Bar at bottom of Model View -->
-    <div class="view-quick-bar" data-ws-view="model">
-      <span class="view-quick-copy">Inspect solved diagrams, support reactions, or influence lines in their dedicated views:</span>
-      <div class="view-quick-actions">
-        <button type="button" class="btn btn-primary btn-sm" data-ws-jump="diagrams">View Diagrams</button>
-        <button type="button" class="btn btn-ghost btn-sm" data-ws-jump="reactions">Support Reactions</button>
-        <button type="button" class="btn btn-ghost btn-sm" id="quick-open-ild-btn">Open ILD Studio</button>
+    <!-- Clean Reactions View Options Bar (Global Extrema & Hand Calculation hidden until clicked) -->
+    <div class="beam-opt-bar" data-ws-view="reactions" role="tablist" aria-label="Beam results options">
+      <div class="beam-opt-pills">
+        <button type="button" class="beam-opt-btn active" data-beam-rxn-opt="reactions">Support Reactions</button>
+        <button type="button" class="beam-opt-btn opt-emerald" data-beam-rxn-opt="extrema">Global Extrema</button>
+        <button type="button" class="beam-opt-btn opt-violet" data-beam-rxn-opt="handcalc">Hand Calculation</button>
       </div>
     </div>
 
     <!-- 4. Reactions & Extrema Summary Values (Reactions View) -->
-    <section class="summary-grid" data-ws-view="reactions" aria-label="Support Reactions and Peak Responses">
-      <div class="panel">
+    <section class="summary-grid single-col" data-ws-view="reactions" id="beam-summary-grid" aria-label="Support Reactions and Peak Responses">
+      <div class="panel" id="beam-rxn-table-panel">
         <div class="panel-header">
-          <h2 class="panel-title">Support Reactions Summary</h2>
-          <span class="meta-inline">Upward R<sub>y</sub> (+), CCW Moment M<sub>R</sub> (+)</span>
+          <h2 class="panel-title">Support Reactions</h2>
         </div>
         <div style="overflow-x:auto">
           <table class="data-table">
@@ -4745,12 +5855,21 @@
         </div>
       </div>
 
-      <div class="panel">
+      <div class="panel beam-opt-hidden" id="beam-extrema-panel">
         <div class="panel-header">
           <h2 class="panel-title">Global Extrema</h2>
-          <span class="meta-inline">Direct Stiffness Method (Euler-Bernoulli)</span>
         </div>
         <div class="kpi-grid" id="kpi-grid"></div>
+      </div>
+    </section>
+
+    <!-- 4B. Beam Step-by-Step Hand-Calculation Equilibrium Solver (Hidden until clicked) -->
+    <section class="panel beam-opt-hidden" data-ws-view="reactions" id="beam-handcalc-panel" aria-label="Step-by-Step Hand Calculation">
+      <div class="panel-header">
+        <h2 class="panel-title">Step-by-Step Hand Calculation</h2>
+      </div>
+      <div class="beam-hc-panel-body">
+        <div class="truss-hc-list" id="beam-hc-list"></div>
       </div>
     </section>
 
@@ -4931,7 +6050,12 @@
       </div>
     </section>
 
-    <!-- 6. Version & Developer Footer -->
+  </main>
+
+  <main class="workspace truss-workspace" id="truss-workspace" style="display:none" aria-label="2D Truss Analysis Workspace"></main>
+
+  <!-- Shared App Footer: Version & Developer Info (visible in both Beam & Truss modes) -->
+  <div class="app-footer-shell">
     <footer class="panel app-footer" aria-label="Application Version and Developer Information">
       <div class="app-footer-bar">
         <div class="app-footer-version">
@@ -4949,15 +6073,23 @@
         </button>
       </div>
       <div class="developer-panel" id="developer-panel">
-        <div class="developer-eyebrow">Developer</div>
-        <p class="developer-name">MD Sheikh Iqramuzzaman Tahmid</p>
-        <p class="developer-line">Civil and Environmental Engineering</p>
-        <p class="developer-line">Islamic University of Technology</p>
+        <div class="developer-panel-grid">
+          <div class="developer-info-col">
+            <div class="developer-eyebrow">Developer</div>
+            <p class="developer-name">MD Sheikh Iqramuzzaman Tahmid</p>
+            <p class="developer-line">Civil and Environmental Engineering</p>
+            <p class="developer-line">Islamic University of Technology</p>
+          </div>
+          <div class="developer-support-card">
+            <div class="developer-support-title">Buy me a chocolate</div>
+            <div class="developer-qr-frame">
+              <img src="/assets/aistudio/image_23986312.png" alt="Buy me a chocolate QR code" class="developer-qr-img" loading="lazy" />
+            </div>
+          </div>
+        </div>
       </div>
     </footer>
-  </main>
-
-  <main class="workspace truss-workspace" id="truss-workspace" style="display:none" aria-label="2D Truss Analysis Workspace"></main>
+  </div>
 
   <div id="history-backdrop" class="history-backdrop" role="dialog" aria-modal="true" aria-labelledby="history-title">
     <div class="history-drawer">
@@ -4971,59 +6103,6 @@
         <button type="button" class="btn btn-danger btn-sm" id="history-clear-btn">Clear Steps</button>
       </div>
       <div class="history-list" id="history-list"></div>
-    </div>
-  </div>
-
-  <div id="scan-modal-backdrop" class="pdf-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="scan-modal-title">
-    <div class="pdf-modal t2b-modal">
-      <div class="pdf-modal-header">
-        <div class="t2b-header-left">
-          <h2 class="panel-title" id="scan-modal-title">Text to Beam</h2>
-        </div>
-        <button type="button" class="btn btn-ghost btn-sm" id="scan-modal-close-btn" aria-label="Close Text to Beam">Close</button>
-      </div>
-
-      <div class="t2b-body">
-        <div id="t2b-text-pane" class="ai-beam-col">
-          <div class="t2b-ai-prompt-box">
-            <div class="ai-beam-label-row">
-              <span class="ai-beam-label">Universal Beam Format (Click Copy to Add Below)</span>
-              <div class="t2b-mode-switch" role="group" aria-label="Template Unit System">
-                <button type="button" class="seg-btn active" id="t2b-tpl-si-btn">SI (m, kN)</button>
-                <button type="button" class="seg-btn" id="t2b-tpl-us-btn">US (ft, kip)</button>
-              </div>
-            </div>
-            <div class="t2b-tpl-list" id="t2b-tpl-list"></div>
-          </div>
-          <div class="ai-beam-label-row">
-            <label class="ai-beam-label" for="ai-beam-text-input">Describe Your Beam in Plain Text</label>
-            <span class="ai-beam-hint">Builds &amp; solves offline immediately</span>
-          </div>
-          <textarea id="ai-beam-text-input" class="ai-beam-textarea" placeholder="Click Copy beside any template above (Length, Support Type, Loads) and edit the numbers here, or type directly:&#10;Total Length: 10 m&#10;Support Type: simply supported&#10;Point Load: 10 kN upward at x = 5 m"></textarea>
-          <div class="ai-example-links">
-            <span>Examples:</span>
-            <button type="button" class="ai-link-btn" data-ai-example="simple">Simply Supported</button>
-            <span aria-hidden="true">&middot;</span>
-            <button type="button" class="ai-link-btn" data-ai-example="cantilever">Cantilever</button>
-            <span aria-hidden="true">&middot;</span>
-            <button type="button" class="ai-link-btn" data-ai-example="overhang">Overhang + UDL</button>
-          </div>
-          <div class="ai-beam-toolbar">
-            <button type="button" class="btn btn-ghost btn-sm" id="ai-clear-text-btn">Clear Text</button>
-            <button type="button" class="btn btn-primary btn-sm" id="ai-build-text-btn" style="margin-left:auto">Build Beam from Text</button>
-          </div>
-        </div>
-
-        <div id="ai-beam-status" class="ai-beam-status" role="status" aria-live="polite"></div>
-        <div id="ai-beam-result-box" class="ai-beam-result-box"></div>
-      </div>
-
-      <div class="pdf-modal-actions">
-        <div id="t2b-text-footer" style="display:flex;width:100%;justify-content:flex-end;gap:8px">
-          <button type="button" class="btn btn-ghost btn-sm" id="scan-dev-ok-btn">Close</button>
-          <button type="button" class="btn btn-primary btn-sm" id="ai-view-beam-btn-text" style="display:none">View Beam Diagrams</button>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -5115,131 +6194,6 @@
     </div>
   </div>
 
-  <!-- Real-Life Structural Beam Simulator Modal -->
-  <div id="reallife-sim-backdrop" class="sim-backdrop" role="dialog" aria-modal="true" aria-labelledby="sim-modal-title">
-    <div class="sim-modal">
-      <div class="sim-header">
-        <div class="sim-title-group">
-          <span class="sim-badge">Live Physics</span>
-          <h2 class="panel-title" id="sim-modal-title">Real-Life Beam Simulator</h2>
-          <span class="meta-inline mono" id="sim-header-meta"></span>
-        </div>
-        <div class="sim-controls">
-          <button type="button" class="btn btn-primary btn-sm" id="sim-play-btn" title="Animate load application from 0% to 100%">
-            <svg id="sim-play-icon" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
-            <span id="sim-play-label">Replay Load</span>
-          </button>
-          <label class="sim-slider-wrap" title="Scrub applied load percentage from 0% to 100%">
-            <span>Load</span>
-            <input type="range" id="sim-load-slider" min="0" max="100" step="1" value="100" />
-            <span class="sim-slider-val" id="sim-load-pct">100%</span>
-          </label>
-          <button type="button" class="btn btn-ghost btn-sm sim-toggle-btn active" id="sim-stress-toggle" aria-pressed="true" title="Highlight internal compression (red) and tension (cyan) bending fibers inside the steel beam">Stress Fibers</button>
-          <button type="button" class="btn btn-ghost btn-sm" id="sim-close-btn" aria-label="Close Real-Life Simulator">Close</button>
-        </div>
-      </div>
-
-      <div class="sim-toolbar">
-        <div class="sim-toolbar-btns">
-          <button type="button" class="btn btn-ghost sim-add-btn" id="sim-add-person-btn" title="Place a standing person (point load) on the beam">+ Person (Point Load)</button>
-          <button type="button" class="btn btn-ghost sim-add-btn" id="sim-add-udl-btn" title="Stack concrete blocks (uniform distributed load) across the beam">+ Blocks (UDL)</button>
-          <button type="button" class="btn btn-ghost sim-add-btn" id="sim-add-varying-btn" title="Pour a sloped sand pile (varying distributed load) on the beam">+ Sand Pile (Varying)</button>
-          <button type="button" class="btn btn-ghost sim-add-btn" id="sim-add-moment-btn" title="Clamp an industrial torque wrench (concentrated moment) onto the beam">+ Torque Wrench (Moment)</button>
-          <button type="button" class="btn btn-danger sim-add-btn" id="sim-clear-loads-btn" title="Remove all loads from the beam">Clear Loads</button>
-        </div>
-        <div class="sim-drag-hint">
-          <span>Drag any Person or Torque Wrench left/right on the beam</span>
-        </div>
-      </div>
-
-      <div class="sim-readout-bar">
-        <div class="readout-items">
-          <div class="readout-item">
-            <span class="readout-key" id="sim-probe-label">Section Probe:</span>
-            <span class="readout-val" id="sim-probe-x">Hover or tap beam</span>
-          </div>
-          <div class="readout-item">
-            <span class="readout-key">Shear V:</span>
-            <span class="readout-val" id="sim-probe-v">—</span>
-          </div>
-          <div class="readout-item">
-            <span class="readout-key">Moment M:</span>
-            <span class="readout-val" id="sim-probe-m">—</span>
-          </div>
-          <div class="readout-item">
-            <span class="readout-key">Deflection &delta;:</span>
-            <span class="readout-val" id="sim-probe-d">—</span>
-          </div>
-          <button type="button" class="btn btn-ghost btn-sm" id="sim-probe-clear-btn" style="display:none;min-height:24px;padding:0 8px;font-size:11px">Clear Pin</button>
-        </div>
-        <div class="sim-insight" id="sim-physics-insight"></div>
-      </div>
-
-      <div class="sim-scroll-body">
-        <!-- 1. Real-Life Physical Beam Canvas -->
-        <div class="sim-stage-card">
-          <div class="sim-stage-head">
-            <div class="sim-stage-title">
-              <span>1. Real-Life Physical Beam &amp; Applied Loads</span>
-            </div>
-            <div class="sim-legend">
-              <span class="sim-legend-item"><span class="sim-legend-dot" style="background:#f59e0b"></span>Person = Point Load</span>
-              <span class="sim-legend-item"><span class="sim-legend-dot" style="background:#94a3b8"></span>Blocks = UDL</span>
-              <span class="sim-legend-item"><span class="sim-legend-dot" style="background:#d97706"></span>Sand = Varying</span>
-              <span class="sim-legend-item"><span class="sim-legend-dot" style="background:#8b5cf6"></span>Wrench = Moment</span>
-              <span class="sim-legend-item" id="sim-stress-legend"><span class="sim-legend-dot" style="background:#ef4444"></span>Comp / <span class="sim-legend-dot" style="background:#06b6d4"></span>Tens</span>
-            </div>
-          </div>
-          <div class="sim-canvas-wrap">
-            <canvas id="canvas-sim-reallife" height="258"></canvas>
-          </div>
-        </div>
-
-        <!-- 2. Shear Force Diagram (SFD) -->
-        <div class="sim-stage-card">
-          <div class="sim-stage-head">
-            <div class="sim-stage-title">
-              <span class="swatch" style="background:var(--shear-stroke)"></span>
-              <span>2. Shear Force Diagram (SFD)</span>
-            </div>
-            <div class="diagram-extrema" id="sim-extrema-v"></div>
-          </div>
-          <div class="sim-canvas-wrap">
-            <canvas id="canvas-sim-sfd" height="148"></canvas>
-          </div>
-        </div>
-
-        <!-- 3. Bending Moment Diagram (BMD) -->
-        <div class="sim-stage-card">
-          <div class="sim-stage-head">
-            <div class="sim-stage-title">
-              <span class="swatch" style="background:var(--moment-stroke)"></span>
-              <span>3. Bending Moment Diagram (BMD)</span>
-            </div>
-            <div class="diagram-extrema" id="sim-extrema-m"></div>
-          </div>
-          <div class="sim-canvas-wrap">
-            <canvas id="canvas-sim-bmd" height="148"></canvas>
-          </div>
-        </div>
-
-        <!-- 4. Deflection Diagram -->
-        <div class="sim-stage-card">
-          <div class="sim-stage-head">
-            <div class="sim-stage-title">
-              <span class="swatch" style="background:var(--deflect-stroke)"></span>
-              <span>4. Deflection Diagram (Elastic Curve)</span>
-            </div>
-            <div class="diagram-extrema" id="sim-extrema-d"></div>
-          </div>
-          <div class="sim-canvas-wrap">
-            <canvas id="canvas-sim-deflect" height="148"></canvas>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- Dedicated Influence Line Diagram (ILD) Studio Modal -->
   <div id="ild-studio-backdrop" class="ild-studio-backdrop" role="dialog" aria-modal="true" aria-labelledby="ild-studio-title">
     <div class="ild-studio-modal">
@@ -5298,16 +6252,16 @@
           </div>
         </div>
 
-        <!-- Synchronized Moving Unit Load Beam + Full ILD Plot -->
+        <!-- Synchronized Moving Vehicle Beam + Live Building ILD Plot -->
         <div class="sim-stage-card">
           <div class="sim-stage-head">
             <div class="sim-stage-title">
-              <span>Moving Unit Load Position (P = 1 <span class="u-force">kN</span> downward)</span>
+              <span id="ild-studio-beam-stage-title">Moving Load Track</span>
             </div>
-            <span class="meta-inline mono" id="ild-studio-unit-readout">Hover, tap, or roll unit load across span</span>
+            <span class="meta-inline mono" id="ild-studio-unit-readout"></span>
           </div>
           <div class="sim-canvas-wrap">
-            <canvas id="canvas-ild-studio-beam" height="114"></canvas>
+            <canvas id="canvas-ild-studio-beam" height="132"></canvas>
           </div>
         </div>
 
@@ -5320,15 +6274,27 @@
             <div class="diagram-extrema" id="ild-studio-extrema"></div>
           </div>
           <div class="sim-canvas-wrap">
-            <canvas id="canvas-ild-studio-plot" height="248"></canvas>
+            <canvas id="canvas-ild-studio-plot" height="252"></canvas>
           </div>
         </div>
 
-        <!-- Engineering Summary KPIs (Ordinates, Areas A+/A-, Superposition Check) -->
-        <div class="ild-kpi-grid" id="ild-studio-kpis"></div>
+        <!-- Clean Options: Summary & Sign Convention -->
+        <div class="ild-extra-toggles" id="ild-options-bar">
+          <button type="button" class="btn btn-ghost btn-sm" id="ild-kpi-toggle-btn" aria-expanded="false">
+            <span>Summary</span>
+            <span id="ild-kpi-chev" aria-hidden="true">&#9662;</span>
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="ild-sign-toggle-btn" aria-expanded="false">
+            <span>Sign Convention</span>
+            <span id="ild-sign-chev" aria-hidden="true">&#9662;</span>
+          </button>
+        </div>
 
-        <!-- Sign Convention Reference -->
-        <div class="ild-sign-note">
+        <!-- Engineering Summary KPIs (Hidden until "Summary" clicked) -->
+        <div class="ild-kpi-grid beam-opt-hidden" id="ild-studio-kpis"></div>
+
+        <!-- Sign Convention Reference (Hidden until "Sign Convention" clicked) -->
+        <div class="ild-sign-note beam-opt-hidden" id="ild-sign-note">
           <strong>Sign Convention (Matrix M&uuml;ller-Breslau FEM):</strong>
           Moving unit load <strong>P = 1</strong> acts <strong>downward</strong> across [0, L].
           Support Reaction <strong>R<sub>y</sub> (+)</strong> upward &middot; Fixed Moment <strong>M<sub>R</sub> (+)</strong> counter-clockwise &middot;
@@ -7864,6 +8830,157 @@
           <div class="kpi-sub">${sortedReacts.length} support${sortedReacts.length === 1 ? "" : "s"} active</div>
         </div>
       `;
+
+      if (typeof renderBeamHandCalc === "function") {
+        renderBeamHandCalc(sortedReacts);
+      }
+    }
+
+    function renderBeamHandCalc(sortedReacts) {
+      const box = document.getElementById("beam-hc-list");
+      if (!box) return;
+      const u = UNITS[state.unitSystem];
+      if (!currentResult || !currentResult.stable) {
+        box.innerHTML = `<div class="truss-hc-card warn"><div class="truss-hc-card-head"><strong>Beam is Unstable</strong></div><p class="truss-hc-desc">Add sufficient supports (e.g. Pin + Roller or Fixed support) to generate step-by-step equilibrium equations.</p></div>`;
+        return;
+      }
+
+      const cards = [];
+      const numRxns = state.supports.reduce((acc, s) => acc + (s.type === "fixed" ? 2 : 1), 0);
+      const numEqs = 2 + state.hinges.length; // vertical + moment + 1 condition per internal hinge
+      const doi = numRxns - numEqs;
+      const detTitle = doi === 0
+        ? "Statically Determinate Beam"
+        : doi > 0
+          ? `Statically Indeterminate Beam (Degree ${doi})`
+          : "Beam Equilibrium Summary";
+      cards.push(`
+        <div class="truss-hc-card">
+          <div class="truss-hc-card-head">
+            <span class="truss-hc-step-badge blue">Step 1</span>
+            <strong>${detTitle}</strong>
+          </div>
+          <div class="truss-hc-eq mono">Unknown vertical/moment reactions r = ${numRxns}  vs.  Equilibrium equations (2 + hinges) = 2 + ${state.hinges.length} = ${numEqs}  ⇒  Degree = ${doi}</div>
+          <p class="truss-hc-desc">${doi === 0 ? "All support reactions can be computed directly from global static equilibrium." : "Redundant reactions are solved via Euler-Bernoulli Direct Stiffness compatibility and verified by global static equilibrium below."}</p>
+        </div>
+      `);
+
+      // Step 2: Equivalent Resultants of Applied Loads (upward + for ∑Fy, CCW + for ∑M)
+      const loadLines = [];
+      let sumExtFy = 0;
+      const pivotX = sortedReacts.length > 0 ? sortedReacts[0].x : 0;
+      const pivotLabel = sortedReacts.length > 0 ? "S1" : "x=0";
+      let sumExtM = 0; // CCW positive about pivotX
+      let pIdx = 0;
+      let mIdx = 0;
+      let dIdx = 0;
+      const allLoads = Array.isArray(state.loads) ? state.loads : [];
+
+      allLoads.forEach(ld => {
+        if (ld.kind === "point") {
+          const pDown = Number(ld.p) || 0;
+          const mCcw = Number(ld.m) || 0;
+          if (Math.abs(pDown) > 1e-9) {
+            pIdx++;
+            const fy = -pDown; // internal p is downward +, so upward Fy = -p
+            sumExtFy += fy;
+            sumExtM += (ld.x - pivotX) * fy;
+            const dirTxt = fy < 0 ? "downward ↓" : "upward ↑";
+            loadLines.push(`Point Load P${pIdx}: ${fmtFixed(Math.abs(fy), 2)} ${u.force} (${dirTxt}) at x = ${fmtNum(ld.x, 2)} ${u.len}`);
+          }
+          if (Math.abs(mCcw) > 1e-9) {
+            mIdx++;
+            sumExtM += mCcw;
+            loadLines.push(`Applied Moment M${mIdx}: ${mCcw >= 0 ? "+" : ""}${fmtFixed(mCcw, 2)} ${u.mom} (${mCcw >= 0 ? "CCW" : "CW"}) at x = ${fmtNum(ld.x, 2)} ${u.len}`);
+          }
+        } else if (ld.kind === "dist") {
+          const x1 = Math.min(ld.x1, ld.x2);
+          const x2 = Math.max(ld.x1, ld.x2);
+          const len = x2 - x1;
+          if (len < 1e-9) return;
+          dIdx++;
+          const w1 = ld.x1 <= ld.x2 ? (Number(ld.w1) || 0) : (Number(ld.w2) || 0);
+          const w2 = ld.x1 <= ld.x2 ? (Number(ld.w2) || 0) : (Number(ld.w1) || 0);
+          // Internal w1, w2 are downward +
+          const Rdown = 0.5 * (w1 + w2) * len;
+          const fy = -Rdown;
+          let xBar = 0.5 * (x1 + x2);
+          if (Math.abs(w1 + w2) > 1e-9) {
+            xBar = x1 + (len * (w1 + 2 * w2)) / (3 * (w1 + w2));
+          }
+          sumExtFy += fy;
+          sumExtM += (xBar - pivotX) * fy;
+          const isUniform = Math.abs(w1 - w2) < 1e-6;
+          const dirTxt = Rdown >= 0 ? "↓" : "↑";
+          const formula = isUniform
+            ? `R = w·L = (${fmtFixed(Math.abs(w1), 2)})(${fmtNum(len, 2)}) = ${fmtFixed(Math.abs(Rdown), 2)} ${u.force} ${dirTxt}`
+            : `R = ½(w₁+w₂)·L = ½(${fmtFixed(w1, 2)} + ${fmtFixed(w2, 2)})(${fmtNum(len, 2)}) = ${fmtFixed(Math.abs(Rdown), 2)} ${u.force} ${dirTxt}`;
+          loadLines.push(`Dist. Load D${dIdx} [${fmtNum(x1, 2)}, ${fmtNum(x2, 2)}] ${u.len}: ${formula}, centroid x̄ = ${fmtNum(xBar, 2)} ${u.len}`);
+        }
+      });
+
+      cards.push(`
+        <div class="truss-hc-card">
+          <div class="truss-hc-card-head">
+            <span class="truss-hc-step-badge violet">Step 2</span>
+            <strong>Equivalent External Load Resultants</strong>
+          </div>
+          ${loadLines.length > 0
+            ? loadLines.map(ln => `<div class="truss-hc-eq mono">${ln}</div>`).join("")
+            : `<div class="truss-hc-sub">No external loads currently applied.</div>`}
+          <div class="truss-hc-result-line mono">Total Applied Vertical Load (↑+): ∑F_ext = <strong>${fmtFixed(sumExtFy, 2)} ${u.force}</strong> · Net Applied Moment about ${pivotLabel} (x=${fmtNum(pivotX, 2)} ${u.len}, CCW+): <strong>${fmtFixed(sumExtM, 2)} ${u.mom}</strong></div>
+        </div>
+      `);
+
+      // Step 3: Support Reaction Equations
+      const rxnEqs = [];
+      if (sortedReacts.length === 1 && sortedReacts[0].type === "fixed") {
+        const s1 = sortedReacts[0];
+        rxnEqs.push(`∑Fy = 0  ⇒  R_S1 + (${fmtFixed(sumExtFy, 2)}) = 0  ⇒  R_S1 = ${fmtFixed(s1.Ry, 2)} ${u.force} ${s1.Ry >= 0 ? "↑" : "↓"}`);
+        rxnEqs.push(`∑M_S1 = 0 (CCW +)  ⇒  M_S1 + (${fmtFixed(sumExtM, 2)}) = 0  ⇒  M_S1 = ${fmtFixed(s1.Mr, 2)} ${u.mom}`);
+      } else if (sortedReacts.length === 2 && sortedReacts[0].type !== "fixed" && sortedReacts[1].type !== "fixed" && state.hinges.length === 0) {
+        const s1 = sortedReacts[0];
+        const s2 = sortedReacts[1];
+        const arm = s2.x - s1.x;
+        rxnEqs.push(`∑M_S1 = 0 (CCW +)  ⇒  R_S2·(${fmtNum(arm, 2)} ${u.len}) + (${fmtFixed(sumExtM, 2)}) = 0  ⇒  R_S2 = ${fmtFixed(s2.Ry, 2)} ${u.force} ${s2.Ry >= 0 ? "↑" : "↓"}`);
+        rxnEqs.push(`∑Fy = 0  ⇒  R_S1 + R_S2 + (${fmtFixed(sumExtFy, 2)}) = 0  ⇒  R_S1 = ${fmtFixed(s1.Ry, 2)} ${u.force} ${s1.Ry >= 0 ? "↑" : "↓"}`);
+      } else {
+        const ryNames = sortedReacts.map((_, i) => `R_S${i + 1}`).join(" + ");
+        const rySum = sortedReacts.reduce((a, b) => a + b.Ry, 0);
+        const mCheck = sortedReacts.reduce((a, b) => a + (b.x - pivotX) * b.Ry + b.Mr, 0) + sumExtM;
+        rxnEqs.push(`∑Fy = 0  ⇒  ${ryNames} + (${fmtFixed(sumExtFy, 2)}) = ${fmtFixed(rySum + sumExtFy, 3)} ${u.force} (Verified)`);
+        rxnEqs.push(`∑M_${pivotLabel} = 0  ⇒  ∑(R_i·d_i + M_Ri) + M_ext = ${fmtFixed(mCheck, 3)} ${u.mom} (Verified)`);
+        sortedReacts.forEach((sr, i) => {
+          const mPart = sr.type === "fixed" ? `, M_S${i + 1} = ${fmtFixed(sr.Mr, 2)} ${u.mom}` : "";
+          rxnEqs.push(`S${i + 1} (${sr.type} at x=${fmtNum(sr.x, 2)} ${u.len}): R_S${i + 1} = ${fmtFixed(sr.Ry, 2)} ${u.force}${mPart}`);
+        });
+      }
+
+      cards.push(`
+        <div class="truss-hc-card">
+          <div class="truss-hc-card-head">
+            <span class="truss-hc-step-badge emerald">Step 3</span>
+            <strong>Support Reactions &amp; Equilibrium Verification</strong>
+          </div>
+          ${rxnEqs.map(eq => `<div class="truss-hc-eq mono">${eq}</div>`).join("")}
+        </div>
+      `);
+
+      // Step 4: Critical Internal Forces Summary
+      const ex = currentResult.extrema;
+      cards.push(`
+        <div class="truss-hc-card">
+          <div class="truss-hc-card-head">
+            <span class="truss-hc-step-badge amber">Step 4</span>
+            <strong>Critical Shear, Moment &amp; Deflection Stations</strong>
+          </div>
+          <div class="truss-hc-eq mono">Peak Shear: V_max = ${fmtFixed(ex.vMax, 2)} ${u.force} (x=${fmtNum(ex.vMaxX, 2)} ${u.len})  ·  V_min = ${fmtFixed(ex.vMin, 2)} ${u.force} (x=${fmtNum(ex.vMinX, 2)} ${u.len})</div>
+          <div class="truss-hc-eq mono">Peak Moment: M_max = ${fmtFixed(ex.mMax, 2)} ${u.mom} (x=${fmtNum(ex.mMaxX, 2)} ${u.len})  ·  M_min = ${fmtFixed(ex.mMin, 2)} ${u.mom} (x=${fmtNum(ex.mMinX, 2)} ${u.len})</div>
+          <div class="truss-hc-eq mono">Peak Deflection: δ_min = ${fmtFixed(ex.dMin, 4)} ${u.defl} (x=${fmtNum(ex.dMinX, 2)} ${u.len})  ·  δ_max = ${fmtFixed(ex.dMax, 4)} ${u.defl} (x=${fmtNum(ex.dMaxX, 2)} ${u.len})</div>
+        </div>
+      `);
+
+      box.innerHTML = cards.join("");
     }
 
     function renderInventory() {
@@ -8026,7 +9143,90 @@
       }
     }
 
+    // Beam Undo / Redo Snapshot Stack (UX Option 4)
+    const beamUndoStack = [];
+    const beamRedoStack = [];
+    let beamLastSig = "";
+    let beamLastSnap = "";
+
+    function syncBeamUndoButtons() {
+      const ub = document.getElementById("beam-undo-btn");
+      const rb = document.getElementById("beam-redo-btn");
+      if (ub) ub.disabled = beamUndoStack.length === 0;
+      if (rb) rb.disabled = beamRedoStack.length === 0;
+    }
+
+    function recordBeamUndoSnapshot() {
+      const sig = typeof getModelSignature === "function" ? getModelSignature(state) : JSON.stringify(state);
+      if (sig === beamLastSig) return;
+      if (beamLastSnap) {
+        beamUndoStack.push(beamLastSnap);
+        if (beamUndoStack.length > 40) beamUndoStack.shift();
+        beamRedoStack.length = 0;
+      }
+      beamLastSig = sig;
+      beamLastSnap = JSON.stringify(state);
+      syncBeamUndoButtons();
+    }
+
+    function restoreBeamSnapshot(snapJson) {
+      try {
+        const parsed = JSON.parse(snapJson);
+        state.unitSystem = parsed.unitSystem || state.unitSystem;
+        state.beam = parsed.beam || state.beam;
+        state.supports = parsed.supports || [];
+        state.loads = parsed.loads || [];
+        state.hinges = parsed.hinges || [];
+        state.sections = parsed.sections || [];
+        beamLastSig = typeof getModelSignature === "function" ? getModelSignature(state) : snapJson;
+        beamLastSnap = snapJson;
+        cancelEditMode();
+        solveAndRefresh("Restored state", { isUndoRedo: true });
+      } finally {
+        syncBeamUndoButtons();
+      }
+    }
+
+    function undoBeamEdit() {
+      if (beamUndoStack.length === 0) return;
+      const prev = beamUndoStack.pop();
+      if (beamLastSnap) beamRedoStack.push(beamLastSnap);
+      restoreBeamSnapshot(prev);
+      showToast("Undid last beam edit");
+    }
+
+    function redoBeamEdit() {
+      if (beamRedoStack.length === 0) return;
+      const next = beamRedoStack.pop();
+      if (beamLastSnap) beamUndoStack.push(beamLastSnap);
+      restoreBeamSnapshot(next);
+      showToast("Redid beam edit");
+    }
+
+    const beamUndoBtnEl = document.getElementById("beam-undo-btn");
+    const beamRedoBtnEl = document.getElementById("beam-redo-btn");
+    if (beamUndoBtnEl) beamUndoBtnEl.addEventListener("click", undoBeamEdit);
+    if (beamRedoBtnEl) beamRedoBtnEl.addEventListener("click", redoBeamEdit);
+    window.addEventListener("keydown", ev => {
+      if (typeof activeAppMode !== "undefined" && activeAppMode !== "beam") return;
+      const t = ev.target;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) return;
+      if ((ev.ctrlKey || ev.metaKey) && !ev.altKey) {
+        const k = ev.key.toLowerCase();
+        if (k === "z" && !ev.shiftKey) {
+          ev.preventDefault();
+          undoBeamEdit();
+        } else if (k === "y" || (k === "z" && ev.shiftKey)) {
+          ev.preventDefault();
+          redoBeamEdit();
+        }
+      }
+    });
+
     function solveAndRefresh(stepLabel, opts) {
+      if (!opts || !opts.isUndoRedo) {
+        recordBeamUndoSnapshot();
+      }
       currentResult = analyzeBeam(state);
       if (typeof recomputeInfluenceLine === "function") {
         recomputeInfluenceLine();
@@ -9818,7 +11018,8 @@
           { key: "reactions", label: "Support Reactions Table" },
           { key: "members", label: "Member Axial Forces Table" },
           { key: "displacements", label: "Nodal Displacements Table" },
-          { key: "ild", label: "Active Influence Line Diagram" }
+          { key: "ild", label: "Active Influence Line Diagram" },
+          { key: "handCalc", label: "Step-by-Step Hand Calculation" }
         ];
         const count = items.filter(it => opts[it.key]).length;
         if (titleEl) titleEl.textContent = "Choose 2D Truss Report Sections";
@@ -9834,6 +11035,7 @@
           opts.members = false;
           opts.displacements = false;
           opts.ild = true;
+          opts.handCalc = false;
           refreshActivePdfFromOptions();
         });
         addPresetBtn("None", () => {
@@ -11950,29 +13152,40 @@
         });
       });
 
-      document.getElementById("ai-clear-text-btn").addEventListener("click", () => {
-        const ta = document.getElementById("ai-beam-text-input");
-        if (ta) ta.value = "";
-        setAiStatus("", "");
-        const resBox = document.getElementById("ai-beam-result-box");
-        if (resBox) {
-          resBox.classList.remove("visible");
-          resBox.innerHTML = "";
-        }
-        const vb = document.getElementById("ai-view-beam-btn-text");
-        if (vb) vb.style.display = "none";
-      });
+      const clearTextBtn = document.getElementById("ai-clear-text-btn");
+      if (clearTextBtn) {
+        clearTextBtn.addEventListener("click", () => {
+          const ta = document.getElementById("ai-beam-text-input");
+          if (ta) ta.value = "";
+          setAiStatus("", "");
+          const resBox = document.getElementById("ai-beam-result-box");
+          if (resBox) {
+            resBox.classList.remove("visible");
+            resBox.innerHTML = "";
+          }
+          const vb = document.getElementById("ai-view-beam-btn-text");
+          if (vb) vb.style.display = "none";
+        });
+      }
 
-      document.getElementById("ai-build-text-btn").addEventListener("click", () => buildBeamFromTextFlow());
-      document.getElementById("ai-view-beam-btn-text").addEventListener("click", () => closeScanBeamModal(false));
+      const buildTextBtn = document.getElementById("ai-build-text-btn");
+      if (buildTextBtn) buildTextBtn.addEventListener("click", () => buildBeamFromTextFlow());
+      const viewBeamTextBtn = document.getElementById("ai-view-beam-btn-text");
+      if (viewBeamTextBtn) viewBeamTextBtn.addEventListener("click", () => closeScanBeamModal(false));
     })();
 
-    document.getElementById("scan-beam-btn").addEventListener("click", openScanBeamModal);
-    document.getElementById("scan-modal-close-btn").addEventListener("click", () => closeScanBeamModal(false));
-    document.getElementById("scan-dev-ok-btn").addEventListener("click", () => closeScanBeamModal(false));
-    document.getElementById("scan-modal-backdrop").addEventListener("click", function(e) {
-      if (e.target === this) closeScanBeamModal(false);
-    });
+    const scanBeamBtnEl = document.getElementById("scan-beam-btn");
+    if (scanBeamBtnEl) scanBeamBtnEl.addEventListener("click", openScanBeamModal);
+    const scanModalCloseBtnEl = document.getElementById("scan-modal-close-btn");
+    if (scanModalCloseBtnEl) scanModalCloseBtnEl.addEventListener("click", () => closeScanBeamModal(false));
+    const scanDevOkBtnEl = document.getElementById("scan-dev-ok-btn");
+    if (scanDevOkBtnEl) scanDevOkBtnEl.addEventListener("click", () => closeScanBeamModal(false));
+    const scanModalBdEl = document.getElementById("scan-modal-backdrop");
+    if (scanModalBdEl) {
+      scanModalBdEl.addEventListener("click", function(e) {
+        if (e.target === this) closeScanBeamModal(false);
+      });
+    }
 
     // =========================================================================
     // 6C-2. REAL-LIFE STRUCTURAL BEAM SIMULATOR (LIVE PHYSICS + SFD/BMD/DEFL)
@@ -14098,7 +15311,7 @@
       currentIldResult = computeInfluenceLine(state, ildConfig);
     }
 
-    function drawInfluenceLineToCtx(ctx, w, h, ildRes, pal, showHover, unitLoadXOverride) {
+    function drawInfluenceLineToCtx(ctx, w, h, ildRes, pal, showHover, unitLoadXOverride, progressiveCutX) {
       const L = state.beam.length;
       const u = UNITS[state.unitSystem];
       const strokeCol = pal.ildStroke || "#7c3aed";
@@ -14190,12 +15403,30 @@
         if (i < ildRes.samples.length - 1) pts.push({ x: px, y: yToPx(s.yR), val: s.yR, xVal: s.x });
       }
 
-      // Separate positive & negative region fills for instant civil-engineering clarity!
+      // Separate positive & negative region fills (with optional progressive live build up to progressiveCutX)
       if (pts.length > 1) {
-        // Positive fill clipped above zeroY
+        const hasCut = Number.isFinite(progressiveCutX);
+        const cutPx = hasCut ? xToPx(Math.max(0, Math.min(L, progressiveCutX)), L, w) : (w - PLOT_PAD_RIGHT + 2);
+        const clipW = Math.max(0, cutPx - PLOT_PAD_LEFT);
+
+        if (hasCut) {
+          // Subtle dashed guide showing the full path ahead while the diagram builds live!
+          ctx.save();
+          ctx.strokeStyle = pal.muted;
+          ctx.globalAlpha = 0.25;
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(pts[0].x, pts[0].y);
+          for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Positive fill clipped above zeroY and up to cutPx
         ctx.save();
         ctx.beginPath();
-        ctx.rect(PLOT_PAD_LEFT, 0, w - PLOT_PAD_LEFT - PLOT_PAD_RIGHT, zeroY);
+        ctx.rect(PLOT_PAD_LEFT, 0, hasCut ? clipW : (w - PLOT_PAD_LEFT - PLOT_PAD_RIGHT), zeroY);
         ctx.clip();
         ctx.fillStyle = posFill;
         ctx.beginPath();
@@ -14206,10 +15437,10 @@
         ctx.fill();
         ctx.restore();
 
-        // Negative fill clipped below zeroY
+        // Negative fill clipped below zeroY and up to cutPx
         ctx.save();
         ctx.beginPath();
-        ctx.rect(PLOT_PAD_LEFT, zeroY, w - PLOT_PAD_LEFT - PLOT_PAD_RIGHT, h - zeroY);
+        ctx.rect(PLOT_PAD_LEFT, zeroY, hasCut ? clipW : (w - PLOT_PAD_LEFT - PLOT_PAD_RIGHT), h - zeroY);
         ctx.clip();
         ctx.fillStyle = negFill;
         ctx.beginPath();
@@ -14220,14 +15451,21 @@
         ctx.fill();
         ctx.restore();
 
-        // Main ILD curve stroke
+        // Main ILD curve stroke clipped up to cutPx
+        ctx.save();
+        if (hasCut) {
+          ctx.beginPath();
+          ctx.rect(PLOT_PAD_LEFT - 2, 0, clipW + 4, h);
+          ctx.clip();
+        }
         ctx.strokeStyle = strokeCol;
-        ctx.lineWidth = 2.2;
+        ctx.lineWidth = 2.4;
         ctx.lineJoin = "round";
         ctx.beginPath();
         ctx.moveTo(pts[0].x, pts[0].y);
         for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
         ctx.stroke();
+        ctx.restore();
       }
 
       // Support position tick triangles along zero axis
@@ -14383,12 +15621,363 @@
       }
     }
 
+    function drawRoundedRectBeam(ctx, x, y, w, h, r) {
+      const rad = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.lineTo(x + w - rad, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+      ctx.lineTo(x + w, y + h - rad);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+      ctx.lineTo(x + rad, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+      ctx.lineTo(x, y + rad);
+      ctx.quadraticCurveTo(x, y, x + rad, y);
+      ctx.closePath();
+    }
+
+    function draw2DBeamVehicle(ctx, opts) {
+      if (!opts.axlesPx || opts.axlesPx.length === 0) return;
+      const s = opts.scale || 1;
+      const isDark = document.documentElement.classList.contains("dark");
+      const xs = opts.axlesPx.map(a => a.px);
+      const minAx = Math.min(...xs);
+      const maxAx = Math.max(...xs);
+      const dirSign = opts.direction === "rtl" ? -1 : 1;
+      const leadPx = dirSign > 0 ? maxAx : minAx;
+      const tailPx = dirSign > 0 ? minAx : maxAx;
+      const spanPx = Math.abs(maxAx - minAx);
+
+      const wheelR = 6.6 * s;
+      const wheelCy = opts.deckY - wheelR;
+      const chassisY = wheelCy - 4.5 * s;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(opts.clipLeft, 0, Math.max(10, opts.clipRight - opts.clipLeft), opts.deckY + 12);
+      ctx.clip();
+
+      // Ground contact shadow on beam top
+      ctx.fillStyle = isDark ? "rgba(0,0,0,0.42)" : "rgba(15,23,42,0.16)";
+      ctx.beginPath();
+      ctx.ellipse((minAx + maxAx) / 2, opts.deckY - 0.5, Math.max(20 * s, spanPx / 2 + 16 * s), 2.5 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const bodyLeft = Math.min(leadPx, tailPx) - 13 * s;
+      const bodyRight = Math.max(leadPx, tailPx) + 13 * s;
+      const totalW = Math.max(38 * s, bodyRight - bodyLeft);
+
+      ctx.save();
+      if (dirSign < 0) {
+        const pivot = (bodyLeft + bodyRight) / 2;
+        ctx.translate(pivot, 0);
+        ctx.scale(-1, 1);
+        ctx.translate(-pivot, 0);
+      }
+
+      const fRight = bodyRight;
+      const bLeft = bodyLeft;
+      const vType = opts.vehicleType || "hl93";
+
+      if (vType === "unit_car") {
+        // Sleek 2D Test Car for Unit Load Roll
+        const cx = (minAx + maxAx) / 2;
+        const cw = 36 * s;
+        const cl = cx - cw / 2;
+        const cr = cx + cw / 2;
+        const carGrad = ctx.createLinearGradient(0, chassisY - 19 * s, 0, chassisY);
+        carGrad.addColorStop(0, "#8b5cf6");
+        carGrad.addColorStop(1, "#6d28d9");
+        ctx.fillStyle = carGrad;
+        ctx.strokeStyle = isDark ? "#ddd6fe" : "#4c1d95";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(cl + 2 * s, chassisY - 1 * s);
+        ctx.lineTo(cl + 2 * s, chassisY - 10 * s);
+        ctx.lineTo(cl + 9 * s, chassisY - 18 * s);
+        ctx.lineTo(cr - 10 * s, chassisY - 18 * s);
+        ctx.lineTo(cr - 4 * s, chassisY - 10 * s);
+        ctx.lineTo(cr, chassisY - 9 * s);
+        ctx.lineTo(cr, chassisY - 1 * s);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Car window
+        ctx.fillStyle = isDark ? "#e0f2fe" : "#f5f3ff";
+        ctx.beginPath();
+        ctx.moveTo(cl + 10 * s, chassisY - 16 * s);
+        ctx.lineTo(cr - 11 * s, chassisY - 16 * s);
+        ctx.lineTo(cr - 6 * s, chassisY - 10.5 * s);
+        ctx.lineTo(cl + 8 * s, chassisY - 10.5 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        // Headlight
+        ctx.fillStyle = "#fef08a";
+        ctx.fillRect(cr - 2 * s, chassisY - 7 * s, 2.5 * s, 2.6 * s);
+      } else if (vType === "train_4") {
+        // Streamlined 2D Locomotive / Train
+        const trainH = 26 * s;
+        const trainTop = chassisY - trainH;
+        ctx.fillStyle = isDark ? "#334155" : "#475569";
+        drawRoundedRectBeam(ctx, bLeft + 2 * s, chassisY - 5 * s, totalW - 4 * s, 6 * s, 2 * s);
+        ctx.fill();
+
+        const bodyGrad = ctx.createLinearGradient(0, trainTop, 0, chassisY);
+        bodyGrad.addColorStop(0, "#38bdf8");
+        bodyGrad.addColorStop(0.55, "#0284c7");
+        bodyGrad.addColorStop(1, "#0369a1");
+        ctx.fillStyle = bodyGrad;
+        ctx.strokeStyle = isDark ? "#e0f2fe" : "#0c4a6e";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(bLeft + 2 * s, chassisY - 2 * s);
+        ctx.lineTo(bLeft + 2 * s, trainTop + 5 * s);
+        ctx.quadraticCurveTo(bLeft + 2 * s, trainTop, bLeft + 8 * s, trainTop);
+        ctx.lineTo(fRight - 14 * s, trainTop);
+        ctx.quadraticCurveTo(fRight - 3 * s, trainTop + 1 * s, fRight + 3 * s, chassisY - 6 * s);
+        ctx.lineTo(fRight + 2 * s, chassisY - 2 * s);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#facc15";
+        ctx.fillRect(bLeft + 3 * s, chassisY - 9.5 * s, totalW - 3 * s, 2.8 * s);
+
+        ctx.fillStyle = isDark ? "#0f172a" : "#e0f2fe";
+        ctx.beginPath();
+        ctx.moveTo(fRight - 13 * s, trainTop + 4 * s);
+        ctx.lineTo(fRight - 6 * s, trainTop + 4 * s);
+        ctx.lineTo(fRight - 1 * s, trainTop + 12 * s);
+        ctx.lineTo(fRight - 13 * s, trainTop + 12 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        const winCount = Math.max(2, Math.min(6, Math.floor((totalW - 26 * s) / (15 * s))));
+        const winStart = bLeft + 8 * s;
+        const winSpan = Math.max(12 * s, totalW - 28 * s);
+        const step = winSpan / winCount;
+        ctx.fillStyle = isDark ? "#bae6fd" : "#f0f9ff";
+        for (let i = 0; i < winCount; i++) {
+          drawRoundedRectBeam(ctx, winStart + i * step, trainTop + 5 * s, Math.min(10 * s, step - 4 * s), 7.5 * s, 2 * s);
+          ctx.fill();
+        }
+
+        const pantX = bLeft + totalW * 0.35;
+        ctx.strokeStyle = isDark ? "#cbd5e1" : "#334155";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(pantX - 5 * s, trainTop);
+        ctx.lineTo(pantX, trainTop - 7 * s);
+        ctx.lineTo(pantX + 6 * s, trainTop);
+        ctx.moveTo(pantX - 6 * s, trainTop - 7 * s);
+        ctx.lineTo(pantX + 6 * s, trainTop - 7 * s);
+        ctx.stroke();
+
+        ctx.fillStyle = "#fef08a";
+        ctx.beginPath();
+        ctx.arc(fRight + 1 * s, chassisY - 6 * s, 2.3 * s, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (vType === "tandem") {
+        // Heavy Tandem Industrial Carrier
+        const bedH = 14 * s;
+        const cabW = Math.min(22 * s, totalW * 0.48);
+        const cabX = fRight - cabW;
+        ctx.fillStyle = isDark ? "#475569" : "#64748b";
+        drawRoundedRectBeam(ctx, bLeft, chassisY - 5 * s, totalW, 6 * s, 2 * s);
+        ctx.fill();
+
+        const blockW = Math.max(16 * s, cabX - bLeft - 3 * s);
+        const blkGrad = ctx.createLinearGradient(0, chassisY - bedH - 6 * s, 0, chassisY - 5 * s);
+        blkGrad.addColorStop(0, "#f59e0b");
+        blkGrad.addColorStop(1, "#b45309");
+        ctx.fillStyle = blkGrad;
+        ctx.strokeStyle = isDark ? "#fde68a" : "#78350f";
+        ctx.lineWidth = 1.3;
+        drawRoundedRectBeam(ctx, bLeft + 2 * s, chassisY - bedH - 5 * s, blockW, bedH, 3 * s);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#ea580c";
+        ctx.strokeStyle = isDark ? "#fed7aa" : "#7c2d12";
+        drawRoundedRectBeam(ctx, cabX, chassisY - 23 * s, cabW, 19 * s, 4 * s);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = isDark ? "#bae6fd" : "#e0f2fe";
+        drawRoundedRectBeam(ctx, cabX + cabW * 0.38, chassisY - 20 * s, cabW * 0.52, 8 * s, 2 * s);
+        ctx.fill();
+      } else if (vType === "light_2") {
+        // 2-Axle Delivery Truck
+        const cabW = Math.min(22 * s, totalW * 0.36);
+        const cabX = fRight - cabW;
+        const boxW = Math.max(18 * s, cabX - bLeft - 2.5 * s);
+        ctx.fillStyle = isDark ? "#475569" : "#334155";
+        ctx.fillRect(bLeft + 2 * s, chassisY - 3 * s, totalW - 4 * s, 4 * s);
+
+        const boxGrad = ctx.createLinearGradient(0, chassisY - 26 * s, 0, chassisY - 3 * s);
+        boxGrad.addColorStop(0, isDark ? "#f8fafc" : "#ffffff");
+        boxGrad.addColorStop(1, isDark ? "#cbd5e1" : "#e2e8f0");
+        ctx.fillStyle = boxGrad;
+        ctx.strokeStyle = "#0ea5e9";
+        ctx.lineWidth = 1.5;
+        drawRoundedRectBeam(ctx, bLeft, chassisY - 26 * s, boxW, 23 * s, 3 * s);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#0ea5e9";
+        ctx.fillRect(bLeft + 1 * s, chassisY - 12 * s, boxW - 2 * s, 3.2 * s);
+
+        const cabGrad = ctx.createLinearGradient(0, chassisY - 21 * s, 0, chassisY - 3 * s);
+        cabGrad.addColorStop(0, "#0284c7");
+        cabGrad.addColorStop(1, "#0369a1");
+        ctx.fillStyle = cabGrad;
+        ctx.strokeStyle = isDark ? "#7dd3fc" : "#0c4a6e";
+        ctx.beginPath();
+        ctx.moveTo(cabX, chassisY - 3 * s);
+        ctx.lineTo(cabX, chassisY - 21 * s);
+        ctx.lineTo(cabX + cabW * 0.62, chassisY - 21 * s);
+        ctx.lineTo(fRight, chassisY - 12 * s);
+        ctx.lineTo(fRight, chassisY - 3 * s);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = isDark ? "#bae6fd" : "#e0f2fe";
+        ctx.beginPath();
+        ctx.moveTo(cabX + cabW * 0.35, chassisY - 19 * s);
+        ctx.lineTo(cabX + cabW * 0.6, chassisY - 19 * s);
+        ctx.lineTo(fRight - 2.5 * s, chassisY - 12.5 * s);
+        ctx.lineTo(cabX + cabW * 0.35, chassisY - 12.5 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#fef08a";
+        ctx.fillRect(fRight - 2.5 * s, chassisY - 8.5 * s, 2.8 * s, 3 * s);
+      } else {
+        // AASHTO HL-93 Semi-Tractor + Cargo Trailer
+        const cabW = Math.max(22 * s, Math.min(30 * s, totalW * 0.32));
+        const cabX = fRight - cabW;
+        const trailerW = Math.max(20 * s, cabX - bLeft - 4 * s);
+
+        ctx.fillStyle = isDark ? "#64748b" : "#334155";
+        ctx.fillRect(bLeft + 2 * s, chassisY - 3.5 * s, totalW - 4 * s, 4.2 * s);
+
+        const trGrad = ctx.createLinearGradient(0, chassisY - 28 * s, 0, chassisY - 4 * s);
+        trGrad.addColorStop(0, "#f59e0b");
+        trGrad.addColorStop(1, "#d97706");
+        ctx.fillStyle = trGrad;
+        ctx.strokeStyle = isDark ? "#fde68a" : "#92400e";
+        ctx.lineWidth = 1.4;
+        drawRoundedRectBeam(ctx, bLeft, chassisY - 28 * s, trailerW, 24 * s, 3 * s);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(255,255,255,0.28)";
+        ctx.lineWidth = 1;
+        const ribs = Math.max(2, Math.floor(trailerW / (14 * s)));
+        for (let r = 1; r < ribs; r++) {
+          const rx = bLeft + (trailerW * r) / ribs;
+          ctx.beginPath();
+          ctx.moveTo(rx, chassisY - 26 * s);
+          ctx.lineTo(rx, chassisY - 6 * s);
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = isDark ? "#cbd5e1" : "#475569";
+        ctx.lineWidth = 2 * s;
+        ctx.beginPath();
+        ctx.moveTo(cabX - 1.5 * s, chassisY - 6 * s);
+        ctx.lineTo(cabX - 1.5 * s, chassisY - 27 * s);
+        ctx.stroke();
+
+        const cabGrad = ctx.createLinearGradient(0, chassisY - 24 * s, 0, chassisY - 3 * s);
+        cabGrad.addColorStop(0, "#2563eb");
+        cabGrad.addColorStop(1, "#1d4ed8");
+        ctx.fillStyle = cabGrad;
+        ctx.strokeStyle = isDark ? "#93c5fd" : "#1e3a8a";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(cabX, chassisY - 3 * s);
+        ctx.lineTo(cabX, chassisY - 24 * s);
+        ctx.lineTo(cabX + cabW * 0.56, chassisY - 24 * s);
+        ctx.lineTo(cabX + cabW * 0.72, chassisY - 14 * s);
+        ctx.lineTo(fRight, chassisY - 12 * s);
+        ctx.lineTo(fRight, chassisY - 3 * s);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = isDark ? "#bae6fd" : "#e0f2fe";
+        ctx.beginPath();
+        ctx.moveTo(cabX + cabW * 0.25, chassisY - 21.5 * s);
+        ctx.lineTo(cabX + cabW * 0.54, chassisY - 21.5 * s);
+        ctx.lineTo(cabX + cabW * 0.68, chassisY - 14.5 * s);
+        ctx.lineTo(cabX + cabW * 0.25, chassisY - 14.5 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#fef08a";
+        ctx.fillRect(fRight - 2.4 * s, chassisY - 9 * s, 2.8 * s, 3.2 * s);
+        const beamGrad = ctx.createLinearGradient(fRight, chassisY - 7 * s, fRight + 16 * s, chassisY - 7 * s);
+        beamGrad.addColorStop(0, "rgba(254, 240, 138, 0.38)");
+        beamGrad.addColorStop(1, "rgba(254, 240, 138, 0)");
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(fRight + 0.5 * s, chassisY - 9 * s);
+        ctx.lineTo(fRight + 16 * s, chassisY - 12 * s);
+        ctx.lineTo(fRight + 16 * s, chassisY - 3 * s);
+        ctx.lineTo(fRight + 0.5 * s, chassisY - 6 * s);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Spinning spoked wheels
+      const wheelList = vType === "unit_car"
+        ? [{ px: opts.axlesPx[0].px - 10 * s, onSpan: true, load: null }, { px: opts.axlesPx[0].px + 10 * s, onSpan: true, load: null }]
+        : opts.axlesPx;
+
+      for (const ax of wheelList) {
+        const wx = ax.px;
+        ctx.beginPath();
+        ctx.arc(wx, wheelCy, wheelR, 0, Math.PI * 2);
+        ctx.fillStyle = "#18181b";
+        ctx.fill();
+        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = isDark ? "#94a3b8" : "#334155";
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(wx, wheelCy, wheelR * 0.52, 0, Math.PI * 2);
+        ctx.fillStyle = "#cbd5e1";
+        ctx.fill();
+
+        const ang = (opts.wheelAngle || 0) * dirSign;
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 1.1;
+        for (let k = 0; k < 2; k++) {
+          const a = ang + (k * Math.PI) / 2;
+          ctx.beginPath();
+          ctx.moveTo(wx - Math.cos(a) * wheelR * 0.45, wheelCy - Math.sin(a) * wheelR * 0.45);
+          ctx.lineTo(wx + Math.cos(a) * wheelR * 0.45, wheelCy + Math.sin(a) * wheelR * 0.45);
+          ctx.stroke();
+        }
+
+        if (ax.load !== null && ax.load !== undefined && ax.onSpan) {
+          drawSimBadgeLabel(ctx, `${fmtNum(ax.load, 0)}${opts.unitForce}`, wx, chassisY - 35 * s, "#d97706", opts.pal.labelBg, "#d97706", opts.pal.fontMono);
+        }
+      }
+
+      ctx.restore();
+    }
+
     function drawIldStudioBeamToCtx(ctx, w, h, ildRes, pal, unitLoadX) {
       const L = state.beam.length;
       const u = UNITS[state.unitSystem];
       const x0 = xToPx(0, L, w);
       const xEnd = xToPx(L, L, w);
-      const beamY = 66;
+      const beamY = 82;
       const beamH = 12;
 
       // Subtle vertical gridlines matching plot below
@@ -14456,25 +16045,43 @@
         ctx.restore();
       }
 
-      // Moving Unit Load Wheel + Arrow (1 kN / 1 kip)
-      const activeX = unitLoadX !== null && unitLoadX !== undefined ? unitLoadX : getActiveProbeX();
-      if (activeX !== null) {
-        const ux = xToPx(activeX, L, w);
-        const topY = beamY - beamH / 2;
-        ctx.save();
-        // Rolling wheel resting on beam top
-        ctx.fillStyle = pal.ildStroke;
-        ctx.strokeStyle = pal.bg;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(ux, topY - 5, 5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // Downward unit load force arrow
-        drawVerticalArrow(ctx, ux, 24, topY - 10, true, pal.ildStroke, 2.4);
-        drawSimBadgeLabel(ctx, `P = 1 ${u.force} @ x=${fmtNum(activeX, 2)}${u.len}`, ux, 13, pal.ildStroke, pal.ildStroke, "#ffffff", pal.fontMono);
-        ctx.restore();
+      // 2D Aesthetic Moving Vehicle OR 2D Unit-Load Car
+      const topY = beamY - beamH / 2;
+      if (typeof beamMlOpen !== "undefined" && beamMlOpen && beamMlActiveEval && beamMlActiveEval.axles.length > 0) {
+        draw2DBeamVehicle(ctx, {
+          axlesPx: beamMlActiveEval.axles.map(ax => ({
+            px: xToPx(ax.x, L, w),
+            load: ax.load,
+            onSpan: ax.onSpan
+          })),
+          deckY: topY,
+          direction: beamMlActiveEval.direction,
+          vehicleType: beamMlPresetKey || "hl93",
+          wheelAngle: beamMlActiveEval.leadX * 1.45,
+          unitForce: u.force,
+          clipLeft: x0 - 16,
+          clipRight: xEnd + 16,
+          pal,
+          scale: 1
+        });
+      } else {
+        const activeX = unitLoadX !== null && unitLoadX !== undefined ? unitLoadX : getActiveProbeX();
+        if (activeX !== null) {
+          const ux = xToPx(activeX, L, w);
+          draw2DBeamVehicle(ctx, {
+            axlesPx: [{ px: ux, load: null, onSpan: true }],
+            deckY: topY,
+            direction: "ltr",
+            vehicleType: "unit_car",
+            wheelAngle: activeX * 1.6,
+            unitForce: u.force,
+            clipLeft: x0 - 20,
+            clipRight: xEnd + 20,
+            pal,
+            scale: 1
+          });
+          drawSimBadgeLabel(ctx, `1 ${u.force} @ x=${fmtNum(activeX, 2)}${u.len}`, ux, topY - 40, pal.ildStroke, pal.ildStroke, "#ffffff", pal.fontMono);
+        }
       }
     }
 
@@ -14637,14 +16244,19 @@
 
       const cBeam = document.getElementById("canvas-ild-studio-beam");
       if (cBeam && cBeam.parentElement) {
-        const { ctx, w, h } = setupCanvas(cBeam, 114);
+        const { ctx, w, h } = setupCanvas(cBeam, 132);
         drawIldStudioBeamToCtx(ctx, w, h, currentIldResult, pal, unitX);
       }
 
       const cPlot = document.getElementById("canvas-ild-studio-plot");
       if (cPlot && cPlot.parentElement) {
-        const { ctx, w, h } = setupCanvas(cPlot, 248);
-        drawInfluenceLineToCtx(ctx, w, h, currentIldResult, pal, true, unitX);
+        const { ctx, w, h } = setupCanvas(cPlot, 252);
+        if (typeof beamMlOpen !== "undefined" && beamMlOpen && beamMlActiveEval && currentIldResult && currentIldResult.stable && typeof drawBeamMovingLoadProgressivePlot === "function") {
+          drawBeamMovingLoadProgressivePlot(ctx, w, h, currentIldResult, pal);
+        } else {
+          const progCut = ildRollPlaying && ildRollX !== null ? ildRollX : undefined;
+          drawInfluenceLineToCtx(ctx, w, h, currentIldResult, pal, true, unitX, progCut);
+        }
       }
 
       if (currentIldResult && currentIldResult.stable) {
@@ -14723,7 +16335,10 @@
         if (titleEl && currentIldResult && currentIldResult.title) titleEl.textContent = currentIldResult.title;
         renderExpandedDiagram();
       }
-      if (ildStudioOpen) renderIldStudio();
+      if (ildStudioOpen) {
+        if (typeof recomputeBeamMovingLoadEnvelope === "function") recomputeBeamMovingLoadEnvelope();
+        renderIldStudio();
+      }
       updateProbeReadout();
     }
 
@@ -14741,6 +16356,8 @@
 
     function startIldRollAnimation() {
       stopIldRollAnimation();
+      if (typeof stopBeamMlAnim === "function") stopBeamMlAnim();
+      if (typeof beamMlActiveEval !== "undefined") beamMlActiveEval = null;
       ildRollPlaying = true;
       ildRollStartTs = performance.now();
       const lbl = document.getElementById("ild-roll-label");
@@ -14777,6 +16394,7 @@
       const bd = document.getElementById("ild-studio-backdrop");
       if (bd) bd.classList.add("open");
       if (!wasOpen) pushOverlayHistoryEntry("ild-studio");
+      if (typeof recomputeBeamMovingLoadEnvelope === "function") recomputeBeamMovingLoadEnvelope();
       renderIldStudio();
       requestAnimationFrame(() => renderIldStudio());
     }
@@ -14784,12 +16402,671 @@
     function closeIldStudioModal(fromPopstate) {
       const wasOpen = Boolean(ildStudioOpen);
       stopIldRollAnimation();
+      if (typeof stopBeamMlAnim === "function") stopBeamMlAnim();
       ildRollX = null;
       ildStudioOpen = false;
       const bd = document.getElementById("ild-studio-backdrop");
       if (bd) bd.classList.remove("open");
       if (wasOpen) finishOverlayClose("ild-studio", fromPopstate);
     }
+
+    // =========================================================================
+    // BEAM MOVING LOAD ENVELOPE (AASHTO TRUCK / TRAIN GENERATOR)
+    // =========================================================================
+    const BEAM_ML_PRESETS = {
+      hl93: {
+        SI: [{ load: 35, spacing: 0 }, { load: 145, spacing: 4.3 }, { load: 145, spacing: 4.3 }],
+        US: [{ load: 8, spacing: 0 }, { load: 32, spacing: 14 }, { load: 32, spacing: 14 }]
+      },
+      light_2: {
+        SI: [{ load: 40, spacing: 0 }, { load: 80, spacing: 4.0 }],
+        US: [{ load: 10, spacing: 0 }, { load: 20, spacing: 12 }]
+      },
+      tandem: {
+        SI: [{ load: 110, spacing: 0 }, { load: 110, spacing: 1.2 }],
+        US: [{ load: 25, spacing: 0 }, { load: 25, spacing: 4 }]
+      },
+      train_4: {
+        SI: [{ load: 60, spacing: 0 }, { load: 120, spacing: 3.0 }, { load: 120, spacing: 4.0 }, { load: 60, spacing: 3.0 }],
+        US: [{ load: 15, spacing: 0 }, { load: 30, spacing: 10 }, { load: 30, spacing: 14 }, { load: 15, spacing: 10 }]
+      }
+    };
+    var beamMlOpen = false;
+    var beamMlPresetKey = "hl93";
+    var beamMlUnitLoaded = state.unitSystem;
+    var beamMlRows = BEAM_ML_PRESETS.hl93[state.unitSystem].map(r => ({ load: r.load, spacing: r.spacing }));
+    var beamMlDir = "both";
+    var beamMlPlayDir = "ltr";
+    var beamMlLeadX = 0;
+    var beamMlEnvelope = null;
+    var beamMlActiveEval = null;
+    var beamMlPlaying = false;
+    var beamMlRaf = null;
+    var beamMlStartTs = 0;
+    var beamMlTraceCurve = [];
+
+    function buildBeamMlTraceCurve(ildRes, axles, dir) {
+      if (!ildRes || !ildRes.stable || !axles || axles.length === 0) return [];
+      const L = state.beam.length;
+      const xs = new Set();
+      const steps = 150;
+      for (let i = 0; i <= steps; i++) {
+        xs.add(Math.round(((L * i) / steps) * 1e5) / 1e5);
+      }
+      const crit = [0, L, ildRes.extrema.yMaxX, ildRes.extrema.yMinX];
+      if (Number.isFinite(ildRes.targetX)) crit.push(ildRes.targetX);
+      state.supports.forEach(s => crit.push(s.x));
+      state.hinges.forEach(h => crit.push(h.x));
+      for (const cx of crit) {
+        for (const ax of axles) {
+          const lx = dir === "ltr" ? cx + ax.offset : cx - ax.offset;
+          if (lx >= -1e-5 && lx <= L + 1e-5) {
+            xs.add(Math.round(Math.max(0, Math.min(L, lx)) * 1e5) / 1e5);
+          }
+        }
+      }
+      const sorted = Array.from(xs).sort((a, b) => a - b);
+      return sorted.map(x => ({
+        x,
+        response: evalBeamMovingLoad(ildRes, axles, x, dir).totalResponse
+      }));
+    }
+
+    function getBeamMlOffsets() {
+      let acc = 0;
+      return beamMlRows
+        .filter(r => Number.isFinite(r.load) && r.load > 0)
+        .map((r, i) => {
+          if (i > 0 && Number.isFinite(r.spacing) && r.spacing > 0) acc += r.spacing;
+          return { load: r.load, offset: i === 0 ? 0 : acc };
+        });
+    }
+
+    function getBeamMlRespUnit(ildRes) {
+      const u = UNITS[state.unitSystem];
+      if (!ildRes) return u.force;
+      if (ildRes.type === "M" || ildRes.type === "Mr") return u.mom;
+      if (ildRes.type === "D") return u.defl;
+      return u.force;
+    }
+
+    function evalBeamMovingLoad(ildRes, axles, leadX, dir) {
+      const L = state.beam.length;
+      const sign = dir === "ltr" ? -1 : 1;
+      let total = 0;
+      const list = [];
+      axles.forEach((ax, idx) => {
+        const x = leadX + sign * ax.offset;
+        const onSpan = x >= -1e-6 && x <= L + 1e-6;
+        let ord = 0;
+        if (onSpan && ildRes && ildRes.stable) {
+          const pr = probeIldAtX(ildRes, Math.max(0, Math.min(L, x)));
+          if (pr) {
+            if (pr.jumpNote) {
+              // Pick the larger magnitude side at discontinuity for envelope conservatism
+              ord = Math.abs(pr.jumpNote.yL) >= Math.abs(pr.jumpNote.yR) ? pr.jumpNote.yL : pr.jumpNote.yR;
+            } else {
+              ord = pr.val;
+            }
+          }
+        }
+        const contrib = ax.load * ord;
+        total += contrib;
+        list.push({ axleIndex: idx, x, load: ax.load, ordinate: ord, contribution: contrib, onSpan });
+      });
+      if (Math.abs(total) < 1e-7) total = 0;
+      return { leadX, direction: dir, totalResponse: total, axles: list };
+    }
+
+    function renderBeamMlAxles() {
+      const box = document.getElementById("beam-ml-axles-list");
+      if (!box) return;
+      const u = UNITS[state.unitSystem];
+      box.innerHTML = beamMlRows.map((row, idx) => `
+        <div class="truss-ml-axle-chip">
+          <span class="truss-ml-axle-idx mono">P${idx + 1}</span>
+          <input type="number" step="any" min="0.1" class="input mono truss-ml-inp" data-bml-load="${idx}" value="${row.load}" aria-label="Axle ${idx + 1} load" />
+          <span class="truss-ml-unit">${u.force}</span>
+          ${idx > 0
+            ? `<span class="truss-ml-unit">@</span>
+               <input type="number" step="any" min="0.1" class="input mono truss-ml-inp" data-bml-space="${idx}" value="${row.spacing}" aria-label="Axle ${idx + 1} spacing" />
+               <span class="truss-ml-unit">${u.len}</span>`
+            : `<span class="truss-ml-unit">(Lead)</span>`}
+          ${beamMlRows.length > 1
+            ? `<button type="button" class="truss-saved-icon-btn danger" data-bml-del="${idx}" title="Remove axle">&times;</button>`
+            : ""}
+        </div>
+      `).join("");
+
+      box.querySelectorAll("[data-bml-load]").forEach(inp => {
+        inp.addEventListener("input", () => {
+          const i = Number(inp.getAttribute("data-bml-load"));
+          const v = parseFloat(inp.value);
+          if (Number.isFinite(v) && v > 0 && beamMlRows[i]) {
+            beamMlRows[i].load = v;
+            recomputeBeamMovingLoadEnvelope();
+          }
+        });
+      });
+      box.querySelectorAll("[data-bml-space]").forEach(inp => {
+        inp.addEventListener("input", () => {
+          const i = Number(inp.getAttribute("data-bml-space"));
+          const v = parseFloat(inp.value);
+          if (Number.isFinite(v) && v >= 0 && beamMlRows[i]) {
+            beamMlRows[i].spacing = v;
+            recomputeBeamMovingLoadEnvelope();
+          }
+        });
+      });
+      box.querySelectorAll("[data-bml-del]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const i = Number(btn.getAttribute("data-bml-del"));
+          if (beamMlRows.length > 1) {
+            beamMlRows.splice(i, 1);
+            if (beamMlRows[0]) beamMlRows[0].spacing = 0;
+            renderBeamMlAxles();
+            recomputeBeamMovingLoadEnvelope();
+          }
+        });
+      });
+    }
+
+    function setBeamMlPosition(leadX, dir) {
+      const ildRes = currentIldResult;
+      if (!ildRes || !ildRes.stable) return;
+      const u = UNITS[state.unitSystem];
+      const respU = getBeamMlRespUnit(ildRes);
+      const axles = getBeamMlOffsets();
+      const needTrace = dir !== beamMlPlayDir || beamMlTraceCurve.length === 0;
+      beamMlLeadX = leadX;
+      beamMlPlayDir = dir;
+      if (needTrace) {
+        beamMlTraceCurve = buildBeamMlTraceCurve(ildRes, axles, dir);
+      }
+      beamMlActiveEval = evalBeamMovingLoad(ildRes, axles, leadX, dir);
+      const slider = document.getElementById("beam-ml-slider");
+      const liveEl = document.getElementById("beam-ml-live-val");
+      if (slider) slider.value = String(leadX);
+      if (liveEl) {
+        const dp = ildRes.type === "D" ? 4 : 2;
+        liveEl.textContent = `${dir === "ltr" ? "L→R" : "R←L"} @ x=${fmtNum(leadX, 2)} ${u.len} ⇒ ${beamMlActiveEval.totalResponse > 0 ? "+" : ""}${fmtFixed(beamMlActiveEval.totalResponse, dp)} ${respU}`;
+      }
+      renderIldStudio();
+    }
+
+    function recomputeBeamMovingLoadEnvelope() {
+      if (beamMlUnitLoaded !== state.unitSystem) {
+        beamMlUnitLoaded = state.unitSystem;
+        beamMlRows = (BEAM_ML_PRESETS[beamMlPresetKey] || BEAM_ML_PRESETS.hl93)[state.unitSystem].map(r => ({ load: r.load, spacing: r.spacing }));
+      }
+      renderBeamMlAxles();
+      const kpiEl = document.getElementById("beam-ml-kpis");
+      const slider = document.getElementById("beam-ml-slider");
+      const liveEl = document.getElementById("beam-ml-live-val");
+      const ildRes = currentIldResult;
+      const u = UNITS[state.unitSystem];
+      if (!ildRes || !ildRes.stable) {
+        beamMlEnvelope = null;
+        beamMlActiveEval = null;
+        if (kpiEl) kpiEl.innerHTML = `<div class="truss-saved-empty">Beam must be stable to compute moving truck envelope.</div>`;
+        if (liveEl) liveEl.textContent = "—";
+        return;
+      }
+
+      const L = state.beam.length;
+      const axles = getBeamMlOffsets();
+      const wb = axles.reduce((mx, a) => Math.max(mx, a.offset), 0);
+      const dirs = beamMlDir === "both" ? ["ltr", "rtl"] : [beamMlDir];
+      let maxPos = null;
+      let minNeg = null;
+      let maxAbs = null;
+
+      // Critical x coordinates on the beam (supports, hinges, targetX, peak ordinates)
+      const critPts = [0, L, ildRes.extrema.yMaxX, ildRes.extrema.yMinX];
+      if (Number.isFinite(ildRes.targetX)) {
+        critPts.push(ildRes.targetX, Math.max(0, ildRes.targetX - 1e-4), Math.min(L, ildRes.targetX + 1e-4));
+      }
+      state.supports.forEach(s => critPts.push(s.x));
+      state.hinges.forEach(h => critPts.push(h.x));
+
+      for (const dir of dirs) {
+        const candidates = new Set();
+        const minLead = dir === "ltr" ? 0 : -wb;
+        const maxLead = dir === "ltr" ? L + wb : L;
+        for (const cx of critPts) {
+          for (const ax of axles) {
+            const lx = dir === "ltr" ? cx + ax.offset : cx - ax.offset;
+            candidates.add(Math.round(lx * 1e5) / 1e5);
+          }
+        }
+        const steps = 180;
+        for (let i = 0; i <= steps; i++) {
+          const lx = minLead + ((maxLead - minLead) * i) / steps;
+          candidates.add(Math.round(lx * 1e5) / 1e5);
+        }
+        for (const lx of candidates) {
+          const ev = evalBeamMovingLoad(ildRes, axles, lx, dir);
+          if (ev.totalResponse > 1e-6 && (!maxPos || ev.totalResponse > maxPos.totalResponse)) maxPos = ev;
+          if (ev.totalResponse < -1e-6 && (!minNeg || ev.totalResponse < minNeg.totalResponse)) minNeg = ev;
+          if (!maxAbs || Math.abs(ev.totalResponse) > Math.abs(maxAbs.totalResponse)) maxAbs = ev;
+        }
+      }
+
+      beamMlEnvelope = { maxPos, minNeg, maxAbs, wheelbase: wb };
+      if (slider) {
+        slider.min = "0";
+        slider.max = String(L + wb);
+        slider.step = String(Math.max(0.02, (L + wb) / 220));
+      }
+
+      if (beamMlOpen) {
+        const initEv = maxAbs || evalBeamMovingLoad(ildRes, axles, 0, "ltr");
+        beamMlLeadX = initEv.leadX;
+        beamMlPlayDir = initEv.direction;
+        beamMlTraceCurve = buildBeamMlTraceCurve(ildRes, axles, beamMlPlayDir);
+        beamMlActiveEval = initEv;
+        if (slider) slider.value = String(beamMlLeadX);
+        if (liveEl) {
+          const dp = ildRes.type === "D" ? 4 : 2;
+          const respU = getBeamMlRespUnit(ildRes);
+          liveEl.textContent = `${initEv.direction === "ltr" ? "L→R" : "R←L"} @ x=${fmtNum(initEv.leadX, 2)} ${u.len} ⇒ ${initEv.totalResponse > 0 ? "+" : ""}${fmtFixed(initEv.totalResponse, dp)} ${respU}`;
+        }
+      }
+
+      if (!kpiEl) return;
+      const respU = getBeamMlRespUnit(ildRes);
+      const dp = ildRes.type === "D" ? 4 : 2;
+      kpiEl.innerHTML = `
+        <div class="truss-ml-kpi-card pos">
+          <div class="truss-ml-kpi-lbl">Absolute Max Positive</div>
+          <div class="truss-ml-kpi-val mono truss-val-tens">${maxPos ? `+${fmtFixed(maxPos.totalResponse, dp)} ${respU}` : `0.00 ${respU}`}</div>
+          <div class="truss-ml-kpi-sub">${maxPos ? `Lead axle x = ${fmtNum(maxPos.leadX, 2)} ${u.len} (${maxPos.direction === "ltr" ? "L→R" : "R←L"})` : "No positive region"}</div>
+          ${maxPos ? `<button type="button" class="btn btn-ghost btn-sm truss-ml-jump-btn" id="beam-ml-jump-pos">Show Max (+)</button>` : ""}
+        </div>
+        <div class="truss-ml-kpi-card neg">
+          <div class="truss-ml-kpi-lbl">Absolute Max Negative</div>
+          <div class="truss-ml-kpi-val mono truss-val-comp">${minNeg ? `${fmtFixed(minNeg.totalResponse, dp)} ${respU}` : `0.00 ${respU}`}</div>
+          <div class="truss-ml-kpi-sub">${minNeg ? `Lead axle x = ${fmtNum(minNeg.leadX, 2)} ${u.len} (${minNeg.direction === "ltr" ? "L→R" : "R←L"})` : "No negative region"}</div>
+          ${minNeg ? `<button type="button" class="btn btn-ghost btn-sm truss-ml-jump-btn" id="beam-ml-jump-neg">Show Max (−)</button>` : ""}
+        </div>
+      `;
+      const jp = document.getElementById("beam-ml-jump-pos");
+      const jn = document.getElementById("beam-ml-jump-neg");
+      if (jp && maxPos) jp.addEventListener("click", () => { stopBeamMlAnim(); setBeamMlPosition(maxPos.leadX, maxPos.direction); });
+      if (jn && minNeg) jn.addEventListener("click", () => { stopBeamMlAnim(); setBeamMlPosition(minNeg.leadX, minNeg.direction); });
+      renderIldStudio();
+    }
+
+    function drawBeamMovingLoadProgressivePlot(ctx, w, h, ildRes, pal) {
+      if (!beamMlOpen || !beamMlActiveEval || !ildRes || !ildRes.stable) return;
+      const L = state.beam.length;
+      const u = UNITS[state.unitSystem];
+      const respU = getBeamMlRespUnit(ildRes);
+      const dp = ildRes.type === "D" ? 4 : 2;
+      const trace = beamMlTraceCurve.length >= 2 ? beamMlTraceCurve : buildBeamMlTraceCurve(ildRes, getBeamMlOffsets(), beamMlActiveEval.direction);
+      if (trace.length < 2) return;
+
+      const topPad = 42;
+      const botPad = 34;
+      const plotH = Math.max(80, h - topPad - botPad);
+
+      let yMax = 0;
+      let yMin = 0;
+      for (const p of trace) {
+        if (p.response > yMax) yMax = p.response;
+        if (p.response < yMin) yMin = p.response;
+      }
+      const absMax = Math.max(1e-4, Math.abs(yMax), Math.abs(yMin));
+      const yTop = yMax > 1e-6 ? yMax + absMax * 0.22 : absMax * 0.16;
+      const yBot = yMin < -1e-6 ? yMin - absMax * 0.22 : -absMax * 0.14;
+      const ySpan = Math.max(1e-9, yTop - yBot);
+      const toY = v => topPad + ((yTop - v) / ySpan) * plotH;
+      const zeroY = toY(0);
+
+      // Vertical gridlines
+      const ticks = 8;
+      ctx.strokeStyle = pal.grid;
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= ticks; i++) {
+        const px = xToPx((L * i) / ticks, L, w);
+        ctx.beginPath();
+        ctx.moveTo(px, topPad - 6);
+        ctx.lineTo(px, h - botPad + 6);
+        ctx.stroke();
+      }
+
+      // Horizontal reference lines & labels
+      for (const val of [yTop, 0, yBot]) {
+        const py = toY(val);
+        ctx.strokeStyle = val === 0 ? pal.axis : pal.grid;
+        ctx.lineWidth = val === 0 ? 1.4 : 1;
+        ctx.beginPath();
+        ctx.moveTo(PLOT_PAD_LEFT, py);
+        ctx.lineTo(w - PLOT_PAD_RIGHT, py);
+        ctx.stroke();
+        ctx.font = "500 10px " + pal.fontMono;
+        ctx.fillStyle = pal.muted;
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillText(fmtFixed(val, dp === 4 ? 3 : 1), PLOT_PAD_LEFT - 8, py);
+      }
+
+      // Faint dashed full-path preview silhouette
+      ctx.save();
+      ctx.strokeStyle = pal.muted;
+      ctx.globalAlpha = 0.25;
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      trace.forEach((p, idx) => {
+        const px = xToPx(p.x, L, w);
+        const py = toY(p.response);
+        if (idx === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+      ctx.restore();
+
+      // Live progressively built response curve behind the moving 2D vehicle!
+      const dir = beamMlActiveEval.direction;
+      const leadX = beamMlActiveEval.leadX;
+      const clampedLead = Math.max(0, Math.min(L, leadX));
+      const built = trace.filter(p => (dir === "ltr" ? p.x <= clampedLead + 1e-6 : p.x >= clampedLead - 1e-6));
+      if (leadX >= -1e-6 && leadX <= L + 1e-6) {
+        if (dir === "ltr") built.push({ x: leadX, response: beamMlActiveEval.totalResponse });
+        else built.unshift({ x: leadX, response: beamMlActiveEval.totalResponse });
+      }
+
+      const posCol = pal.ildStroke || "#3b82f6";
+      const posFill = pal.ildFill || "rgba(59, 130, 246, 0.16)";
+      const negCol = pal.danger || "#ef4444";
+      const negFill = pal.ildNegFill || "rgba(239, 68, 68, 0.14)";
+
+      for (let i = 0; i < built.length - 1; i++) {
+        const a = built[i];
+        const b = built[i + 1];
+        const segs = [];
+        if ((a.response > 0 && b.response < 0) || (a.response < 0 && b.response > 0)) {
+          const t = a.response / (a.response - b.response);
+          const xz = a.x + t * (b.x - a.x);
+          segs.push({ x1: a.x, y1: a.response, x2: xz, y2: 0 });
+          segs.push({ x1: xz, y1: 0, x2: b.x, y2: b.response });
+        } else {
+          segs.push({ x1: a.x, y1: a.response, x2: b.x, y2: b.response });
+        }
+        for (const sg of segs) {
+          const avg = (sg.y1 + sg.y2) / 2;
+          const isPos = avg >= 0;
+          const px1 = xToPx(sg.x1, L, w);
+          const py1 = toY(sg.y1);
+          const px2 = xToPx(sg.x2, L, w);
+          const py2 = toY(sg.y2);
+
+          if (Math.abs(avg) > 1e-8) {
+            ctx.save();
+            ctx.fillStyle = isPos ? posFill : negFill;
+            ctx.beginPath();
+            ctx.moveTo(px1, zeroY);
+            ctx.lineTo(px1, py1);
+            ctx.lineTo(px2, py2);
+            ctx.lineTo(px2, zeroY);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+
+          ctx.save();
+          ctx.strokeStyle = Math.abs(avg) < 1e-8 ? pal.muted : (isPos ? posCol : negCol);
+          ctx.lineWidth = 2.6;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(px1, py1);
+          ctx.lineTo(px2, py2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Glowing live beacon at current lead axle position
+      if (leadX >= -1e-6 && leadX <= L + 1e-6) {
+        const hx = xToPx(leadX, L, w);
+        const hy = toY(beamMlActiveEval.totalResponse);
+        const headCol = beamMlActiveEval.totalResponse >= 0 ? posCol : negCol;
+
+        ctx.save();
+        ctx.strokeStyle = headCol;
+        ctx.globalAlpha = 0.6;
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(hx, topPad - 8);
+        ctx.lineTo(hx, hy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+
+        ctx.beginPath();
+        ctx.arc(hx, hy, 9, 0, Math.PI * 2);
+        ctx.fillStyle = headCol;
+        ctx.globalAlpha = 0.22;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        ctx.beginPath();
+        ctx.arc(hx, hy, 5, 0, Math.PI * 2);
+        ctx.fillStyle = headCol;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = pal.bg;
+        ctx.stroke();
+
+        const liveLbl = `${beamMlActiveEval.totalResponse > 0 ? "+" : ""}${fmtFixed(beamMlActiveEval.totalResponse, dp)} ${respU}`;
+        const ty = beamMlActiveEval.totalResponse >= 0 ? Math.max(topPad + 12, hy - 16) : Math.min(h - botPad - 12, hy + 16);
+        drawSimBadgeLabel(ctx, liveLbl, hx, ty, headCol, pal.labelBg, headCol, pal.fontMono);
+        ctx.restore();
+      }
+
+      // Bottom x-axis labels
+      ctx.font = "500 10px " + pal.fontMono;
+      ctx.fillStyle = pal.muted;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      for (let i = 0; i <= ticks; i++) {
+        const xv = (L * i) / ticks;
+        ctx.fillText(fmtNum(xv, 1) + (i === ticks ? " " + u.len : ""), xToPx(xv, L, w), h - 7);
+      }
+
+      // Top live response pill
+      const dirArrow = dir === "ltr" ? "→" : "←";
+      const badge = `Live Vehicle Response ${dirArrow} ${beamMlActiveEval.totalResponse > 0 ? "+" : ""}${fmtFixed(beamMlActiveEval.totalResponse, dp)} ${respU}`;
+      drawSimBadgeLabel(ctx, badge, w / 2, 16, "#d97706", pal.labelBg, "#d97706", pal.fontMono);
+    }
+
+    function stopBeamMlAnim() {
+      beamMlPlaying = false;
+      if (beamMlRaf !== null) {
+        cancelAnimationFrame(beamMlRaf);
+        beamMlRaf = null;
+      }
+      const lbl = document.getElementById("beam-ml-play-lbl");
+      if (lbl) lbl.innerHTML = "&#9654; Drive Vehicle";
+    }
+
+    function startBeamMlAnim() {
+      if (!currentIldResult || !currentIldResult.stable) return;
+      stopIldRollAnimation();
+      stopBeamMlAnim();
+      beamMlPlaying = true;
+      beamMlStartTs = performance.now();
+      const L = state.beam.length;
+      const axles = getBeamMlOffsets();
+      const wb = axles.reduce((mx, a) => Math.max(mx, a.offset), 0);
+      const dir = beamMlDir === "rtl" ? "rtl" : "ltr";
+      const startX = dir === "ltr" ? 0 : L;
+      const endX = dir === "ltr" ? L + wb : -wb;
+      const duration = 4200;
+      beamMlTraceCurve = buildBeamMlTraceCurve(currentIldResult, axles, dir);
+      const lbl = document.getElementById("beam-ml-play-lbl");
+      if (lbl) lbl.innerHTML = "&#9646;&#9646; Pause";
+      function step(now) {
+        if (!beamMlPlaying || !ildStudioOpen) {
+          stopBeamMlAnim();
+          return;
+        }
+        const frac = Math.min(1, (now - beamMlStartTs) / duration);
+        setBeamMlPosition(startX + (endX - startX) * frac, dir);
+        if (frac < 1) {
+          beamMlRaf = requestAnimationFrame(step);
+        } else {
+          stopBeamMlAnim();
+        }
+      }
+      beamMlRaf = requestAnimationFrame(step);
+    }
+
+    (function initBeamMovingLoadUI() {
+      const toggleBtn = document.getElementById("beam-ml-toggle-btn");
+      const bodyEl = document.getElementById("beam-ml-body");
+      const chevEl = document.getElementById("beam-ml-chev");
+      if (toggleBtn && bodyEl) {
+        toggleBtn.addEventListener("click", () => {
+          beamMlOpen = !beamMlOpen;
+          bodyEl.style.display = beamMlOpen ? "flex" : "none";
+          toggleBtn.setAttribute("aria-expanded", beamMlOpen ? "true" : "false");
+          if (chevEl) chevEl.innerHTML = beamMlOpen ? "&#9652;" : "&#9662;";
+          if (!beamMlOpen) {
+            stopBeamMlAnim();
+            beamMlActiveEval = null;
+            renderIldStudio();
+          } else {
+            stopIldRollAnimation();
+            recomputeBeamMovingLoadEnvelope();
+            startBeamMlAnim();
+          }
+        });
+      }
+
+      // ILD Studio Summary & Sign Convention clean toggles (hidden by default)
+      const kpiToggle = document.getElementById("ild-kpi-toggle-btn");
+      const kpiBox = document.getElementById("ild-studio-kpis");
+      const kpiChev = document.getElementById("ild-kpi-chev");
+      if (kpiToggle && kpiBox) {
+        kpiToggle.addEventListener("click", () => {
+          const open = kpiBox.classList.toggle("beam-opt-hidden") === false;
+          kpiToggle.setAttribute("aria-expanded", open ? "true" : "false");
+          kpiToggle.classList.toggle("btn-primary", open);
+          kpiToggle.classList.toggle("btn-ghost", !open);
+          if (kpiChev) kpiChev.innerHTML = open ? "&#9652;" : "&#9662;";
+        });
+      }
+      const signToggle = document.getElementById("ild-sign-toggle-btn");
+      const signBox = document.getElementById("ild-sign-note");
+      const signChev = document.getElementById("ild-sign-chev");
+      if (signToggle && signBox) {
+        signToggle.addEventListener("click", () => {
+          const open = signBox.classList.toggle("beam-opt-hidden") === false;
+          signToggle.setAttribute("aria-expanded", open ? "true" : "false");
+          signToggle.classList.toggle("btn-primary", open);
+          signToggle.classList.toggle("btn-ghost", !open);
+          if (signChev) signChev.innerHTML = open ? "&#9652;" : "&#9662;";
+        });
+      }
+
+      // Beam Model View clean option switcher (Add/Edit | Beam Properties | Elements)
+      function setBeamModelOption(opt) {
+        document.querySelectorAll("[data-beam-model-opt]").forEach(b => {
+          b.classList.toggle("active", b.getAttribute("data-beam-model-opt") === opt);
+        });
+        const propsPanel = document.getElementById("beam-props-panel");
+        const gridEl = document.getElementById("beam-modeling-grid");
+        const builderPanel = document.getElementById("builder-panel");
+        const invPanel = document.getElementById("beam-inventory-panel");
+        if (propsPanel) propsPanel.classList.toggle("beam-opt-hidden", opt !== "props");
+        if (gridEl) gridEl.classList.toggle("beam-opt-hidden", opt === "props");
+        if (builderPanel) builderPanel.classList.toggle("beam-opt-hidden", opt !== "builder");
+        if (invPanel) invPanel.classList.toggle("beam-opt-hidden", opt !== "inventory");
+      }
+      document.querySelectorAll("[data-beam-model-opt]").forEach(btn => {
+        btn.addEventListener("click", () => setBeamModelOption(btn.getAttribute("data-beam-model-opt")));
+      });
+      // When user clicks Edit inside Elements inventory, automatically switch back to Add/Edit form!
+      const invPanelEl = document.getElementById("beam-inventory-panel");
+      if (invPanelEl) {
+        invPanelEl.addEventListener("click", ev => {
+          const btn = ev.target && ev.target.closest ? ev.target.closest("[data-action]") : null;
+          if (!btn) return;
+          const act = btn.getAttribute("data-action") || "";
+          if (act.startsWith("edit-")) {
+            setBeamModelOption("builder");
+          }
+        });
+      }
+
+      // Beam Reactions View clean option switcher (Support Reactions | Global Extrema | Hand Calculation)
+      function setBeamRxnOption(opt) {
+        document.querySelectorAll("[data-beam-rxn-opt]").forEach(b => {
+          b.classList.toggle("active", b.getAttribute("data-beam-rxn-opt") === opt);
+        });
+        const sumGrid = document.getElementById("beam-summary-grid");
+        const rxnPanel = document.getElementById("beam-rxn-table-panel");
+        const extPanel = document.getElementById("beam-extrema-panel");
+        const hcPanel = document.getElementById("beam-handcalc-panel");
+        if (sumGrid) sumGrid.classList.toggle("beam-opt-hidden", opt === "handcalc");
+        if (rxnPanel) rxnPanel.classList.toggle("beam-opt-hidden", opt !== "reactions");
+        if (extPanel) extPanel.classList.toggle("beam-opt-hidden", opt !== "extrema");
+        if (hcPanel) hcPanel.classList.toggle("beam-opt-hidden", opt !== "handcalc");
+      }
+      document.querySelectorAll("[data-beam-rxn-opt]").forEach(btn => {
+        btn.addEventListener("click", () => setBeamRxnOption(btn.getAttribute("data-beam-rxn-opt")));
+      });
+
+      const presetSel = document.getElementById("beam-ml-preset");
+      if (presetSel) {
+        presetSel.addEventListener("change", () => {
+          beamMlPresetKey = presetSel.value;
+          beamMlUnitLoaded = state.unitSystem;
+          beamMlRows = (BEAM_ML_PRESETS[beamMlPresetKey] || BEAM_ML_PRESETS.hl93)[state.unitSystem].map(r => ({ load: r.load, spacing: r.spacing }));
+          stopBeamMlAnim();
+          recomputeBeamMovingLoadEnvelope();
+          if (beamMlOpen) startBeamMlAnim();
+        });
+      }
+      document.querySelectorAll("[data-beam-ml-dir]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          beamMlDir = btn.getAttribute("data-beam-ml-dir") || "both";
+          document.querySelectorAll("[data-beam-ml-dir]").forEach(b => {
+            b.classList.toggle("active", b.getAttribute("data-beam-ml-dir") === beamMlDir);
+          });
+          stopBeamMlAnim();
+          recomputeBeamMovingLoadEnvelope();
+        });
+      });
+      const addAxleBtn = document.getElementById("beam-ml-add-axle");
+      if (addAxleBtn) {
+        addAxleBtn.addEventListener("click", () => {
+          const defLoad = state.unitSystem === "US" ? 20 : 80;
+          const defSpace = state.unitSystem === "US" ? 12 : 4;
+          beamMlRows.push({ load: defLoad, spacing: beamMlRows.length === 0 ? 0 : defSpace });
+          stopBeamMlAnim();
+          recomputeBeamMovingLoadEnvelope();
+        });
+      }
+      const playBtn = document.getElementById("beam-ml-play-btn");
+      if (playBtn) {
+        playBtn.addEventListener("click", () => {
+          if (beamMlPlaying) stopBeamMlAnim();
+          else startBeamMlAnim();
+        });
+      }
+      const slider = document.getElementById("beam-ml-slider");
+      if (slider) {
+        slider.addEventListener("input", () => {
+          stopBeamMlAnim();
+          const v = parseFloat(slider.value);
+          if (Number.isFinite(v)) setBeamMlPosition(v, beamMlPlayDir);
+        });
+      }
+    })();
 
     function getActiveIldKey() {
       if (!currentIldResult || !currentIldResult.stable) return "";
@@ -15773,12 +18050,23 @@
         document.addEventListener("keydown", e => {
           if (e.key === "Escape") closeProjectMenu();
         });
-        ["save-html-btn", "saved-beams-toggle-btn", "history-btn", "new-beam-btn"].forEach(id => {
+        [
+          "save-html-btn",
+          "saved-beams-toggle-btn",
+          "history-btn",
+          "new-beam-btn",
+          "truss-custom-btn",
+          "truss-save-btn",
+          "truss-saved-toggle-btn",
+          "truss-reset-btn"
+        ].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.addEventListener("click", () => closeProjectMenu());
         });
         const presetSel = document.getElementById("preset-select");
         if (presetSel) presetSel.addEventListener("change", () => closeProjectMenu());
+        const trussPresetSel = document.getElementById("truss-preset-select");
+        if (trussPresetSel) trussPresetSel.addEventListener("change", () => closeProjectMenu());
       }
     })();
 
@@ -15836,16 +18124,25 @@
       const trussWs = document.getElementById("truss-workspace");
       const navBeam = document.getElementById("topbar-nav-beam");
       const navTruss = document.getElementById("topbar-nav-truss");
-      const projWrap = document.getElementById("project-menu-wrap");
       const projPop = document.getElementById("project-menu-popover");
+      const projBtn = document.getElementById("project-menu-btn");
+      const projBeamContent = document.getElementById("project-menu-beam-content");
+      const projTrussContent = document.getElementById("project-menu-truss-content");
       const savedTray = document.getElementById("saved-beams-tray");
 
       if (beamWs) beamWs.style.display = isTruss ? "none" : "";
       if (trussWs) trussWs.style.display = isTruss ? "flex" : "none";
       if (navBeam) navBeam.style.display = isTruss ? "none" : "";
       if (navTruss) navTruss.style.display = isTruss ? "flex" : "none";
-      if (projWrap) projWrap.style.display = isTruss ? "none" : "";
-      if (projPop && isTruss) projPop.classList.remove("open");
+      if (projBeamContent) projBeamContent.style.display = isTruss ? "none" : "";
+      if (projTrussContent) projTrussContent.style.display = isTruss ? "" : "none";
+      if (projPop) projPop.classList.remove("open");
+      if (projBtn) {
+        projBtn.setAttribute("aria-expanded", "false");
+        projBtn.title = isTruss
+          ? "Truss presets, custom build, saved trusses, and reset"
+          : "Presets, saved beams, history, and reset";
+      }
       if (savedTray && isTruss) savedTray.classList.remove("open");
 
       const btnBeam = document.getElementById("mode-beam-btn");
@@ -15897,7 +18194,8 @@
             reactions: true,
             members: true,
             displacements: true,
-            ild: true
+            ild: true,
+            handCalc: true
           }, optionsObj || {});
           activePdfMode = "truss";
           const pdfData = activeTrussPdfBuilder(activeTrussPdfOptions);

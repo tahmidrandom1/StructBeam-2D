@@ -142,6 +142,7 @@ export interface TrussPdfOptions {
   members: boolean;
   displacements: boolean;
   ild: boolean;
+  handCalc?: boolean;
 }
 
 export interface StructBeamBridge {

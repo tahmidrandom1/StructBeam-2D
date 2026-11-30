@@ -1,3 +1,4 @@
+import { generateTrussHandCalc } from './handCalc';
 import { renderTrussIldChart, renderTrussSchematic } from './renderer';
 import {
   TRUSS_UNITS,
@@ -212,7 +213,8 @@ export function buildTrussPdfReportCanvases(
     (pdfOpts.reactions ? 1 : 0) +
     (pdfOpts.members ? 1 : 0) +
     (pdfOpts.displacements ? 1 : 0) +
-    (pdfOpts.ild ? Math.max(1, validIlds.length) : 0);
+    (pdfOpts.ild ? Math.max(1, validIlds.length) : 0) +
+    (pdfOpts.handCalc ? 1 : 0);
 
   if (selectedCount === 0) {
     return { canvases: [], selectedCount: 0 };
@@ -456,6 +458,89 @@ export function buildTrussPdfReportCanvases(
         ['Panel Joint', `Position x (${u.len})`, `Ordinate (${ild.unitLabel})`, 'Sense'],
         colW,
         rows
+      );
+    });
+  }
+
+  // 6. Step-by-Step Hand Calculation (Method of Joints & Equilibrium)
+  if (pdfOpts.handCalc && result.stable) {
+    const hc = generateTrussHandCalc(state, result, unitSystem);
+    ensureSpace(140);
+    let ctx = pages[pages.length - 1].ctx;
+    y = drawSectionHeading(ctx, 'Step-by-Step Hand Calculation (Equilibrium & Method of Joints)', y);
+
+    const writeLines = (
+      title: string,
+      lines: string[],
+      accent = '#0f172a'
+    ) => {
+      const blockH = 26 + lines.length * 20 + 18;
+      if (y + blockH > PAGE_H - MARGIN - 20) {
+        const next = createPageCanvas();
+        pages.push(next);
+        y = drawPageHeader(next.ctx, state, result, unitSystem, pages.length);
+        ctx = next.ctx;
+      }
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(MARGIN, y, CONTENT_W, blockH - 8);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(MARGIN, y, CONTENT_W, blockH - 8);
+
+      ctx.fillStyle = accent;
+      ctx.font = '700 13.5px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(title, MARGIN + 14, y + 10);
+
+      let ly = y + 32;
+      ctx.font = '500 12px "IBM Plex Mono", monospace';
+      ctx.fillStyle = '#1e293b';
+      for (const line of lines) {
+        const clipped = line.length > 106 ? line.slice(0, 103) + '...' : line;
+        ctx.fillText(clipped, MARGIN + 14, ly);
+        ly += 20;
+      }
+      y += blockH + 4;
+    };
+
+    writeLines(
+      `1. Determinacy & Stability — ${hc.stabilityTitle}`,
+      [hc.stabilityFormula, hc.stabilityExplanation],
+      '#1d4ed8'
+    );
+
+    if (hc.reactionEquations.length > 0) {
+      writeLines('2. Global Support Reactions', hc.reactionEquations, '#047857');
+    }
+
+    if (hc.zeroForceMembers.length > 0) {
+      writeLines(
+        `3. Zero-Force Members Identified (${hc.zeroForceMembers.length})`,
+        hc.zeroForceMembers.map((zf) => `${zf.memberLabel} (${zf.pairLabel}) — ${zf.rule}`),
+        '#6d28d9'
+      );
+    }
+
+    hc.jointSteps.forEach((st) => {
+      const lines: string[] = [
+        ...st.angleLines,
+        st.eqFx,
+        st.eqFy,
+        ...st.solvedMembers.map((sm) => {
+          const stateTxt =
+            sm.classification === 'T'
+              ? 'Tension (+T)'
+              : sm.classification === 'C'
+                ? 'Compression (-C)'
+                : 'Zero-Force (0)';
+          return `⇒ ${sm.memberLabel} (${sm.fromTo}) = ${fmtSigned(sm.axialForce, 2)} ${u.force} [${stateTxt}]`;
+        }),
+      ];
+      writeLines(
+        `Method of Joints — Step ${st.stepNumber}: Joint ${st.jointLabel} (${fmtVal(st.x, 2)}, ${fmtVal(st.y, 2)}) ${u.len}`,
+        lines,
+        '#0f172a'
       );
     });
   }
