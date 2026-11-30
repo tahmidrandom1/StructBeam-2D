@@ -3292,6 +3292,907 @@
         align-self: flex-end;
       }
     }
+
+    /* =====================================================================
+       2D TRUSS ANALYSIS & ILD MODULE STYLES
+       ===================================================================== */
+    .app-mode-switcher {
+      flex-shrink: 0;
+    }
+
+    .app-mode-switcher .seg-btn {
+      padding: 6px 11px;
+      min-height: 32px;
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+
+    .truss-workspace {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-width: 1180px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .truss-topbar-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 10px 16px;
+      flex-wrap: wrap;
+    }
+
+    .truss-strip-left,
+    .truss-strip-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .truss-preset-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .truss-inline-lbl {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .truss-preset-select {
+      min-width: 245px;
+      max-width: 100%;
+    }
+
+    /* Collapsible Offline Saved Trusses Tray */
+    .truss-saved-tray {
+      padding: 10px 14px;
+    }
+
+    .truss-saved-tray-inner {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .truss-saved-empty {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .truss-saved-chip {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      background: var(--bg-header);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      max-width: 100%;
+    }
+
+    .truss-saved-chip.editing {
+      padding: 3px 4px;
+      gap: 4px;
+    }
+
+    .truss-saved-load-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .truss-saved-load-btn:hover {
+      background: var(--bg-subtle);
+    }
+
+    .truss-saved-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .truss-saved-icon-btn {
+      appearance: none;
+      border: none;
+      border-left: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .truss-saved-icon-btn:hover {
+      color: var(--text-primary);
+      background: var(--bg-subtle);
+    }
+
+    .truss-saved-icon-btn.ok {
+      color: var(--accent);
+      border-left: none;
+    }
+
+    .truss-saved-icon-btn.danger:hover {
+      color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    .truss-saved-rename-inp {
+      min-height: 26px !important;
+      padding: 3px 8px !important;
+      font-size: 12px !important;
+      width: 170px;
+    }
+
+    .truss-card {
+      overflow: hidden;
+    }
+
+    /* Clean Hero Truss Figure Panel */
+    .truss-figure-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      flex-wrap: wrap;
+    }
+
+    .truss-figure-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .truss-figure-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .truss-display-drawer {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 10px 16px;
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .truss-view-toggles {
+      display: flex;
+      align-items: center;
+      gap: 10px 16px;
+      flex-wrap: wrap;
+    }
+
+    .truss-check-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .truss-check-toggle input {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .truss-deform-inline {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .truss-deform-inline input[type="range"] {
+      flex: 1;
+      max-width: 240px;
+      accent-color: var(--deflect-stroke);
+    }
+
+    .truss-deform-readout {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--deflect-stroke);
+      min-width: 48px;
+    }
+
+    .truss-canvas-wrap {
+      width: 100%;
+      background: var(--bg-surface);
+      position: relative;
+    }
+
+    .truss-figure-subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 14px;
+      padding: 7px 16px;
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .truss-legend-inline {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .truss-leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .truss-leg-swatch {
+      display: inline-block;
+      width: 14px;
+      height: 3px;
+      border-radius: 2px;
+    }
+
+    .truss-leg-swatch.tens {
+      background: #2563eb;
+    }
+
+    .truss-leg-swatch.comp {
+      background: #dc2626;
+    }
+
+    .truss-leg-swatch.zero {
+      background: repeating-linear-gradient(90deg, #64748b 0 4px, transparent 4px 7px);
+    }
+
+    html.dark .truss-leg-swatch.tens {
+      background: #38bdf8;
+    }
+
+    html.dark .truss-leg-swatch.comp {
+      background: #f87171;
+    }
+
+    html.dark .truss-leg-swatch.zero {
+      background: repeating-linear-gradient(90deg, #94a3b8 0 4px, transparent 4px 7px);
+    }
+
+    .truss-zoom-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .truss-scroll-hint {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .truss-zoom-seg .seg-btn {
+      padding: 3px 8px;
+      min-height: 26px;
+      font-size: 11.5px;
+      font-family: var(--font-mono);
+    }
+
+    .truss-canvas-scroll {
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      background: var(--bg-surface);
+    }
+
+    .truss-canvas-main {
+      display: block;
+      height: 400px;
+    }
+
+    /* Custom Truss Member Builder (Coordinates / Angle / Slope) */
+    .truss-member-builder-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .truss-member-mode-seg {
+      width: fit-content;
+      max-width: 100%;
+    }
+
+    .truss-member-mode-seg .seg-btn {
+      padding: 5px 10px;
+      font-size: 11.5px;
+      white-space: nowrap;
+    }
+
+    .truss-member-coord-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(90px, 1fr)) auto;
+      gap: 8px 10px;
+      align-items: end;
+      margin-bottom: 8px;
+    }
+
+    @media (max-width: 720px) {
+      .truss-member-coord-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .truss-member-coord-grid .truss-form-inline-btns {
+        grid-column: 1 / -1;
+      }
+    }
+
+    .truss-member-preview {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      padding: 7px 10px;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-header);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      flex-wrap: wrap;
+    }
+
+    .truss-member-preview strong {
+      color: var(--text-primary);
+    }
+
+    .truss-member-preview.warn {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .truss-m-adv-toggle {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    .truss-m-adv-toggle:hover {
+      color: var(--text-primary);
+    }
+
+    .truss-m-adv-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(95px, 1fr));
+      gap: 8px 10px;
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+    }
+
+    @media (max-width: 540px) {
+      .truss-m-adv-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .truss-quick-joints-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .truss-quick-fill-seg .seg-btn {
+      padding: 3px 7px;
+      min-height: 24px;
+      font-size: 11px;
+    }
+
+    .truss-quick-joints-chips {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .truss-quick-joint-chip {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg-header);
+      color: var(--text-primary);
+      border-radius: var(--radius-sm);
+      padding: 3px 7px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+    }
+
+    .truss-quick-joint-chip:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .truss-quick-joint-chip span {
+      color: var(--text-muted);
+      margin-left: 3px;
+    }
+
+    .truss-supports-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      margin-bottom: 8px;
+    }
+
+    /* Single-Focus Section Switcher */
+    .truss-section-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+    }
+
+    .truss-section-seg {
+      width: fit-content;
+      max-width: 100%;
+    }
+
+    .truss-section-seg .seg-btn {
+      padding: 7px 14px;
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+
+    .truss-section-pane {
+      display: none;
+    }
+
+    .truss-section-pane.active {
+      display: block;
+    }
+
+    /* Modeling Tabs & Compact Inline Forms */
+    .truss-tab-bar {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+      padding: 8px 14px;
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .truss-tab-bar .tab-btn {
+      padding: 7px 6px;
+      font-size: 12px;
+      text-align: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    .truss-tab-pane {
+      display: none;
+    }
+
+    .truss-tab-pane.active {
+      display: block;
+    }
+
+    .truss-form-inline {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px;
+      align-items: end;
+      margin-bottom: 14px;
+    }
+
+    .truss-form-inline-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+    }
+
+    .truss-material-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      max-width: 640px;
+    }
+
+    .truss-inv-wrap {
+      max-height: 300px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+    }
+
+    .truss-mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    .truss-mini-table th,
+    .truss-mini-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .truss-mini-table th {
+      position: sticky;
+      top: 0;
+      background: var(--bg-header);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      z-index: 1;
+    }
+
+    .truss-mini-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .truss-mini-table .num,
+    .data-table .num {
+      text-align: right;
+    }
+
+    .truss-row-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border-radius: var(--radius-sm);
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-left: 4px;
+    }
+
+    .truss-row-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .truss-row-btn.danger:hover {
+      color: var(--danger);
+      border-color: var(--danger-border);
+      background: var(--danger-soft);
+    }
+
+    .truss-empty-cell {
+      text-align: center !important;
+      color: var(--text-muted);
+      padding: 18px 10px !important;
+      white-space: normal !important;
+    }
+
+    /* Influence Line Diagram Panel */
+    .truss-ild-header,
+    .truss-results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      flex-wrap: wrap;
+    }
+
+    .truss-ild-target-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .truss-ild-select {
+      min-width: 220px;
+      max-width: 100%;
+    }
+
+    .truss-ild-controls {
+      padding: 10px 16px;
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .truss-ild-path-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      flex-wrap: wrap;
+    }
+
+    .truss-ild-quick-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .truss-path-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--border-strong);
+    }
+
+    .truss-joint-picker {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .truss-joint-toggle {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      border-radius: var(--radius-sm);
+      padding: 4px 9px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+
+    .truss-joint-toggle:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .truss-joint-toggle.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+
+    .truss-canvas-ild {
+      display: block;
+      width: 100%;
+      height: 260px;
+      cursor: crosshair;
+      touch-action: pan-y;
+    }
+
+    .truss-ild-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-header);
+      flex-wrap: wrap;
+    }
+
+    .truss-ild-stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .truss-sep {
+      color: var(--text-muted);
+    }
+
+    .truss-ild-probe {
+      font-size: 12px;
+      color: var(--text-primary);
+    }
+
+    .truss-ild-queue-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-surface);
+      flex-wrap: wrap;
+    }
+
+    .truss-ild-queue-left {
+      display: flex;
+      align-items: center;
+      gap: 8px 10px;
+      flex-wrap: wrap;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .truss-ild-queue-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .truss-ild-queue-empty {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .truss-ild-chip {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      background: var(--bg-header);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    .truss-ild-chip.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .truss-ild-chip-sel {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .truss-ild-chip.active .truss-ild-chip-sel {
+      color: var(--accent);
+    }
+
+    .truss-ild-chip-rm {
+      appearance: none;
+      border: none;
+      border-left: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      padding: 4px 7px;
+      font-size: 13px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .truss-ild-chip-rm:hover {
+      color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    .truss-ild-queue-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Results Single-Table View */
+    .truss-results-summary {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .truss-val-tens {
+      color: #2563eb;
+    }
+
+    .truss-val-comp {
+      color: #dc2626;
+    }
+
+    .truss-val-zero {
+      color: var(--text-muted);
+    }
+
+    html.dark .truss-val-tens {
+      color: #38bdf8;
+    }
+
+    html.dark .truss-val-comp {
+      color: #f87171;
+    }
+
+    .truss-table-scroll {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .truss-table-scroll .data-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    @media (max-width: 720px) {
+      .truss-tab-bar {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .truss-material-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .truss-canvas-sketch {
+        height: 310px;
+      }
+      .truss-canvas-ild {
+        height: 230px;
+      }
+      .truss-preset-select {
+        min-width: 0;
+        width: 100%;
+      }
+      .truss-ild-select {
+        min-width: 0;
+        flex: 1;
+      }
+      .truss-section-seg {
+        width: 100%;
+      }
+      .truss-section-seg .seg-btn {
+        flex: 1;
+        padding: 7px 8px;
+        font-size: 12px;
+      }
+      .app-mode-switcher .seg-btn {
+        padding: 5px 8px;
+        font-size: 12px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -3319,7 +4220,12 @@
         <span>StructBeam 2D</span>
       </div>
 
-      <nav class="topbar-nav" aria-label="Workspace Sections and Tools">
+      <div class="segmented app-mode-switcher" role="group" aria-label="Analysis Mode">
+        <button type="button" class="seg-btn active" id="mode-beam-btn">Beam Analysis</button>
+        <button type="button" class="seg-btn" id="mode-truss-btn">Truss Analysis</button>
+      </div>
+
+      <nav class="topbar-nav" id="topbar-nav-beam" aria-label="Workspace Sections and Tools">
         <button type="button" class="nav-link-btn active" data-ws-nav="model">Model</button>
         <button type="button" class="nav-link-btn" data-ws-nav="diagrams">Diagrams</button>
         <button type="button" class="nav-link-btn" data-ws-nav="reactions">Reactions</button>
@@ -3327,6 +4233,12 @@
         <button type="button" class="nav-link-btn" id="open-ild-studio-btn" title="Open Influence Line Diagram (ILD) Studio with PDF export">ILD Studio</button>
         <button type="button" class="nav-link-btn" id="open-reallife-sim-btn" title="Open Real-Life Structural Beam Simulator">Simulator</button>
         <button type="button" class="nav-link-btn" id="scan-beam-btn" title="Build a beam from plain text or the universal template">Text to Beam</button>
+      </nav>
+
+      <nav class="topbar-nav" id="topbar-nav-truss" style="display:none" aria-label="Truss Workspace Sections">
+        <button type="button" class="nav-link-btn active" data-truss-nav="model">Edit Model</button>
+        <button type="button" class="nav-link-btn" data-truss-nav="ild">Influence Line</button>
+        <button type="button" class="nav-link-btn" data-truss-nav="results">Results</button>
       </nav>
 
       <div class="topbar-controls">
@@ -3385,6 +4297,7 @@
       <option value="continuous_2span">2-Span Continuous + Trap. Load</option>
       <option value="gerber_hinge">Gerber Beam (Internal Hinge)</option>
       <option value="nonprismatic_settlement">Non-Prismatic + Support Settlement</option>
+      <option value="custom_truss">Custom Truss Builder (By Coordinates)</option>
     </select>
     <div class="project-menu-divider"></div>
     <div class="project-menu-section-lbl">Beam Workspace</div>
@@ -3958,6 +4871,8 @@
       </div>
     </footer>
   </main>
+
+  <main class="workspace truss-workspace" id="truss-workspace" style="display:none" aria-label="2D Truss Analysis Workspace"></main>
 
   <div id="history-backdrop" class="history-backdrop" role="dialog" aria-modal="true" aria-labelledby="history-title">
     <div class="history-drawer">
@@ -4668,6 +5583,7 @@
         if (inp) inp.value = fmtInput(pinnedX);
       }
       state.unitSystem = targetUnit;
+      notifyTrussUnitListeners(targetUnit);
     }
 
     // =========================================================================
@@ -7776,6 +8692,12 @@
     // Presets
     document.getElementById("preset-select").addEventListener("change", function() {
       const key = this.value;
+      if (key === "custom_truss") {
+        this.value = "";
+        setActiveAppMode("truss");
+        window.dispatchEvent(new CustomEvent("structbeam:open-custom-truss"));
+        return;
+      }
       if (!key || !PRESETS[key]) return;
       const label = this.options[this.selectedIndex] ? this.options[this.selectedIndex].textContent : key;
       const targetUnit = state.unitSystem;
@@ -7809,6 +8731,7 @@
       document.getElementById("theme-icon-sun").style.display = isDark ? "inline" : "none";
       document.getElementById("theme-label").textContent = isDark ? "Light" : "Dark";
       renderAllCanvases();
+      notifyTrussThemeListeners(theme);
     }
 
     document.getElementById("theme-toggle-btn").addEventListener("click", function() {
@@ -8631,11 +9554,26 @@
       }
     }
 
+    let activeTrussPdfBuilder = null;
+    let activeTrussPdfOptions = {
+      schematic: true,
+      reactions: true,
+      members: true,
+      displacements: true,
+      ild: true
+    };
+
     function refreshActivePdfFromOptions() {
       setPdfStatusBanner("");
-      const pdfData = activePdfMode === "ild"
-        ? buildIldPdfReport(cachedAllIldsForPdf)
-        : buildCurrentPdfReport(pdfExportOptions.main);
+      let pdfData;
+      if (activePdfMode === "truss" && typeof activeTrussPdfBuilder === "function") {
+        pdfData = activeTrussPdfBuilder(activeTrussPdfOptions);
+        lastGeneratedPdf = pdfData;
+      } else if (activePdfMode === "ild") {
+        pdfData = buildIldPdfReport(cachedAllIldsForPdf);
+      } else {
+        pdfData = buildCurrentPdfReport(pdfExportOptions.main);
+      }
       updatePdfPreviewDisplay(pdfData, false);
       renderPdfOptionsPanel();
     }
@@ -8704,6 +9642,45 @@
           opts.deflection = true;
           opts.reactions = false;
           opts.activeIld = false;
+          refreshActivePdfFromOptions();
+        });
+        addPresetBtn("None", () => {
+          items.forEach(it => { opts[it.key] = false; });
+          refreshActivePdfFromOptions();
+        });
+
+        const grid = document.createElement("div");
+        grid.className = "pdf-check-grid";
+        items.forEach(it => {
+          grid.appendChild(makeCheckItem(it.label, opts[it.key], val => {
+            opts[it.key] = val;
+            refreshActivePdfFromOptions();
+          }));
+        });
+        bodyEl.appendChild(grid);
+      } else if (activePdfMode === "truss") {
+        const opts = activeTrussPdfOptions;
+        const items = [
+          { key: "schematic", label: "Truss Schematic" },
+          { key: "reactions", label: "Support Reactions Table" },
+          { key: "members", label: "Member Axial Forces Table" },
+          { key: "displacements", label: "Nodal Displacements Table" },
+          { key: "ild", label: "Active Influence Line Diagram" }
+        ];
+        const count = items.filter(it => opts[it.key]).length;
+        if (titleEl) titleEl.textContent = "Choose 2D Truss Report Sections";
+        if (summaryEl) summaryEl.textContent = `${count} of ${items.length} selected`;
+
+        addPresetBtn("Select All", () => {
+          items.forEach(it => { opts[it.key] = true; });
+          refreshActivePdfFromOptions();
+        });
+        addPresetBtn("Schematic + ILD", () => {
+          opts.schematic = true;
+          opts.reactions = false;
+          opts.members = false;
+          opts.displacements = false;
+          opts.ild = true;
           refreshActivePdfFromOptions();
         });
         addPresetBtn("None", () => {
@@ -8802,7 +9779,7 @@
     }
 
     function openPdfPreviewModal(pdfData, mode) {
-      if (mode === "main" || mode === "ild") activePdfMode = mode;
+      if (mode === "main" || mode === "ild" || mode === "truss") activePdfMode = mode;
       renderPdfOptionsPanel();
       updatePdfPreviewDisplay(pdfData, true);
 
@@ -8906,6 +9883,10 @@
     });
 
     document.getElementById("export-pdf-btn").addEventListener("click", function() {
+      if (activeAppMode === "truss") {
+        window.dispatchEvent(new CustomEvent("structbeam:export-truss-pdf"));
+        return;
+      }
       try {
         setPdfStatusBanner("");
         activePdfMode = "main";
@@ -14669,6 +15650,107 @@
     })();
 
     // =========================================================================
+    // 6E. BEAM / TRUSS MODE SWITCHER & MODULE BRIDGE
+    // =========================================================================
+    let activeAppMode = "beam";
+    const trussUnitListeners = [];
+    const trussThemeListeners = [];
+    const trussModeListeners = [];
+
+    function notifyTrussUnitListeners(unit) {
+      trussUnitListeners.forEach(cb => {
+        try { cb(unit); } catch (_e) {}
+      });
+    }
+    function notifyTrussThemeListeners(theme) {
+      trussThemeListeners.forEach(cb => {
+        try { cb(theme); } catch (_e) {}
+      });
+    }
+    function setActiveAppMode(mode) {
+      const next = mode === "truss" ? "truss" : "beam";
+      activeAppMode = next;
+      const isTruss = next === "truss";
+
+      const beamWs = document.getElementById("main-workspace");
+      const trussWs = document.getElementById("truss-workspace");
+      const navBeam = document.getElementById("topbar-nav-beam");
+      const navTruss = document.getElementById("topbar-nav-truss");
+      const projWrap = document.getElementById("project-menu-wrap");
+      const projPop = document.getElementById("project-menu-popover");
+      const savedTray = document.getElementById("saved-beams-tray");
+
+      if (beamWs) beamWs.style.display = isTruss ? "none" : "";
+      if (trussWs) trussWs.style.display = isTruss ? "flex" : "none";
+      if (navBeam) navBeam.style.display = isTruss ? "none" : "";
+      if (navTruss) navTruss.style.display = isTruss ? "flex" : "none";
+      if (projWrap) projWrap.style.display = isTruss ? "none" : "";
+      if (projPop && isTruss) projPop.classList.remove("open");
+      if (savedTray && isTruss) savedTray.classList.remove("open");
+
+      const btnBeam = document.getElementById("mode-beam-btn");
+      const btnTruss = document.getElementById("mode-truss-btn");
+      if (btnBeam) btnBeam.classList.toggle("active", !isTruss);
+      if (btnTruss) btnTruss.classList.toggle("active", isTruss);
+
+      if (!isTruss) {
+        requestAnimationFrame(() => renderAllCanvases());
+      }
+      trussModeListeners.forEach(cb => {
+        try { cb(next); } catch (_e) {}
+      });
+    }
+
+    const modeBeamBtn = document.getElementById("mode-beam-btn");
+    const modeTrussBtn = document.getElementById("mode-truss-btn");
+    if (modeBeamBtn) modeBeamBtn.addEventListener("click", () => setActiveAppMode("beam"));
+    if (modeTrussBtn) modeTrussBtn.addEventListener("click", () => setActiveAppMode("truss"));
+
+    document.querySelectorAll("[data-truss-nav]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-truss-nav") || "model";
+        document.querySelectorAll("[data-truss-nav]").forEach(b => {
+          b.classList.toggle("active", b === btn);
+        });
+        window.dispatchEvent(new CustomEvent("structbeam:truss-nav", { detail: key }));
+      });
+    });
+
+    window.__structBeamBridge = {
+      getUnitSystem: () => state.unitSystem,
+      onUnitSystemChange: cb => { if (typeof cb === "function") trussUnitListeners.push(cb); },
+      getTheme: () => state.theme || "light",
+      onThemeChange: cb => { if (typeof cb === "function") trussThemeListeners.push(cb); },
+      getActiveMode: () => activeAppMode,
+      setActiveMode: setActiveAppMode,
+      onModeChange: cb => { if (typeof cb === "function") trussModeListeners.push(cb); },
+      encodeCanvasesToPdfData: (canvases, meta) => {
+        lastGeneratedPdf = encodeCanvasesToPdfData(canvases, meta);
+        return lastGeneratedPdf;
+      },
+      openTrussPdfPreview: (builderFn, optionsObj) => {
+        try {
+          setPdfStatusBanner("");
+          activeTrussPdfBuilder = builderFn;
+          activeTrussPdfOptions = Object.assign({
+            schematic: true,
+            reactions: true,
+            members: true,
+            displacements: true,
+            ild: true
+          }, optionsObj || {});
+          activePdfMode = "truss";
+          const pdfData = activeTrussPdfBuilder(activeTrussPdfOptions);
+          lastGeneratedPdf = pdfData;
+          openPdfPreviewModal(pdfData, "truss");
+        } catch (err) {
+          showToast("Truss PDF error: " + (err && err.message ? err.message : "unknown error"));
+        }
+      },
+      showToast
+    };
+
+    // =========================================================================
     // 7. INITIALIZE APP
     // =========================================================================
     applyTheme(state.theme || "light");
@@ -14678,5 +15760,6 @@
     solveAndRefresh("Initial beam", { skipStepRecord: loadCurrentStepsList().length > 0 });
   })();
   </script>
+  <script type="module" src="/src/truss/trussApp.ts"></script>
 </body>
 </html>
