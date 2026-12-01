@@ -34,6 +34,16 @@ export interface TrussLoad {
   fy: number;
 }
 
+export type TrussHingeMode = 'joint' | 'split';
+
+export interface TrussHinge {
+  id: number;
+  jointId: number;
+  label: string;
+  mode: TrussHingeMode;
+  splitSourceMemberLabel?: string | null;
+}
+
 export interface TrussState {
   presetKey: string;
   presetName: string;
@@ -43,10 +53,12 @@ export interface TrussState {
   members: TrussMember[];
   supports: TrussSupport[];
   loads: TrussLoad[];
+  hinges?: TrussHinge[];
   nextJointId: number;
   nextMemberId: number;
   nextSupportId: number;
   nextLoadId: number;
+  nextHingeId?: number;
 }
 
 export interface TrussReactionResult {
@@ -93,6 +105,7 @@ export interface TrussSolveResult {
   jointCount: number;
   memberCount: number;
   reactionCount: number;
+  hingeCount: number;
   degreeOfIndeterminacy: number; // m + r - 2j
   warningMessage: string;
   reactions: TrussReactionResult[];

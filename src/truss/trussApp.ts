@@ -39,6 +39,7 @@ import { solveTruss } from './solver';
 import {
   SupportType,
   TRUSS_UNITS,
+  TrussHinge,
   TrussIldResult,
   TrussIldTarget,
   TrussJoint,
@@ -55,7 +56,7 @@ import {
 } from './types';
 
 type WorkspaceSection = 'model' | 'ild' | 'results';
-type ModelingTab = 'members' | 'joints' | 'supports' | 'loads' | 'material';
+type ModelingTab = 'members' | 'joints' | 'supports' | 'loads' | 'hinges' | 'material';
 type ResultsTab = 'members' | 'reactions' | 'displacements' | 'handcalc' | 'fbd';
 type MemberInputMode = 'coords' | 'angle' | 'slope';
 
@@ -168,6 +169,10 @@ class TrussModuleController {
   private editingMemberId: number | null = null;
   private editingSupportId: number | null = null;
   private editingLoadId: number | null = null;
+  private editingHingeId: number | null = null;
+  private hingeAddMode: 'joint' | 'split' = 'joint';
+  private hingeSplitPosMode: 'ratio' | 'distance' = 'ratio';
+  private pendingDeleteHingeId: number | null = null;
 
   // PDF options
   private pdfOptions: TrussPdfOptions = {
@@ -280,6 +285,7 @@ class TrussModuleController {
             <span class="truss-leg-item"><span class="truss-leg-swatch tens"></span>Tension</span>
             <span class="truss-leg-item"><span class="truss-leg-swatch comp"></span>Compression</span>
             <span class="truss-leg-item"><span class="truss-leg-swatch zero"></span>Zero</span>
+            <span class="truss-leg-item" id="truss-leg-hinge" style="display:none"><span class="truss-leg-swatch hinge"></span>Internal Hinge</span>
           </div>
           <div class="truss-zoom-controls">
             <span class="truss-scroll-hint" id="truss-scroll-hint" style="display:none">Scroll &#8596;</span>
@@ -319,6 +325,7 @@ class TrussModuleController {
             <button type="button" class="tab-btn" role="tab" data-truss-tab="joints">Joints</button>
             <button type="button" class="tab-btn" role="tab" data-truss-tab="supports">Supports</button>
             <button type="button" class="tab-btn" role="tab" data-truss-tab="loads">Loads</button>
+            <button type="button" class="tab-btn" role="tab" data-truss-tab="hinges">Add Hinge</button>
             <button type="button" class="tab-btn" role="tab" data-truss-tab="material">Material</button>
           </div>
           <div class="truss-undo-group" role="group" aria-label="Edit tools">
@@ -641,6 +648,87 @@ class TrussModuleController {
                   </tr>
                 </thead>
                 <tbody id="truss-loads-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Add Hinge Tab (Internal Hinge at Joint or Split Member) -->
+          <div id="truss-tab-hinges" class="truss-tab-pane">
+            <div class="truss-hinge-mode-bar">
+              <div class="segmented" role="group" aria-label="Hinge insertion mode">
+                <button type="button" class="seg-btn active" data-hinge-mode="joint">Assign at Existing Joint</button>
+                <button type="button" class="seg-btn" data-hinge-mode="split">Insert Along Member (Split)</button>
+              </div>
+              <span class="truss-hinge-note">Zero-moment rotational release (∑M = 0) for compound &amp; 3-hinged trusses</span>
+            </div>
+
+            <!-- Mode 1: Assign Hinge at Existing Joint -->
+            <form id="truss-hinge-joint-form" class="truss-form-inline">
+              <div class="field-group">
+                <label class="field-label" for="truss-h-joint">Joint</label>
+                <select id="truss-h-joint" class="select-control mono"></select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="truss-h-label">Hinge Tag</label>
+                <input type="text" id="truss-h-label" class="field-input mono" placeholder="Auto (H1, H2...)" maxlength="10" />
+              </div>
+              <div class="truss-form-inline-btns">
+                <button type="submit" class="btn btn-primary btn-sm" id="truss-h-submit">+ Assign Hinge</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="truss-h-cancel" style="display:none">Cancel</button>
+              </div>
+            </form>
+
+            <!-- Mode 2: Insert Hinge Along a Member (Split Member) -->
+            <form id="truss-hinge-split-form" class="truss-hinge-split-form" style="display:none">
+              <div class="truss-form-inline">
+                <div class="field-group">
+                  <label class="field-label" for="truss-h-member">Member to Split</label>
+                  <select id="truss-h-member" class="select-control mono"></select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Position Input</label>
+                  <div class="segmented truss-hinge-pos-seg" role="group" aria-label="Split position input type">
+                    <button type="button" class="seg-btn active" data-hinge-pos="ratio">Ratio (0–1)</button>
+                    <button type="button" class="seg-btn" data-hinge-pos="distance">Distance (<span class="truss-u-len">m</span>)</button>
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="truss-h-pos" id="truss-h-pos-lbl">Ratio (0–1)</label>
+                  <input type="number" step="any" min="0.001" id="truss-h-pos" class="field-input mono" value="0.5" placeholder="0.5" required />
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="truss-h-split-label">Hinge Tag</label>
+                  <input type="text" id="truss-h-split-label" class="field-input mono" placeholder="Auto (H1)" maxlength="10" />
+                </div>
+                <div class="truss-form-inline-btns">
+                  <button type="submit" class="btn btn-primary btn-sm" id="truss-h-split-submit">Split &amp; Add Hinge</button>
+                </div>
+              </div>
+              <div class="truss-hinge-preview mono" id="truss-h-split-preview" style="display:none"></div>
+            </form>
+
+            <!-- Inline Delete Confirmation Bar (offers Merge Members Back vs Keep Joint Only for split/collinear hinges) -->
+            <div class="truss-hinge-delete-bar" id="truss-hinge-delete-bar" style="display:none">
+              <span class="truss-hinge-delete-msg" id="truss-hinge-delete-msg"></span>
+              <div class="truss-hinge-delete-actions">
+                <button type="button" class="btn btn-primary btn-sm" id="truss-hinge-del-merge">Merge Members Back</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="truss-hinge-del-keep">Keep Joint Only</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="truss-hinge-del-cancel">Cancel</button>
+              </div>
+            </div>
+
+            <div class="truss-inv-wrap">
+              <table class="truss-mini-table">
+                <thead>
+                  <tr>
+                    <th>Hinge</th>
+                    <th>Joint</th>
+                    <th class="num">Coords (<span class="truss-u-len">m</span>)</th>
+                    <th>Type</th>
+                    <th class="num">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="truss-hinges-tbody"></tbody>
               </table>
             </div>
           </div>
@@ -1606,6 +1694,92 @@ class TrussModuleController {
       this.resetLoadForm();
     });
 
+    // Add Hinge tab: mode switcher (Assign at Existing Joint | Split Member)
+    this.root.querySelectorAll<HTMLButtonElement>('[data-hinge-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextMode = btn.dataset.hingeMode === 'split' ? 'split' : 'joint';
+        this.hingeAddMode = nextMode;
+        if (nextMode === 'split' && this.editingHingeId !== null) {
+          this.editingHingeId = null;
+          this.resetHingeForm();
+        }
+        this.syncHingeModeUI();
+      });
+    });
+
+    // Split-member position input mode (Ratio vs Distance)
+    this.root.querySelectorAll<HTMLButtonElement>('[data-hinge-pos]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextPos = btn.dataset.hingePos === 'distance' ? 'distance' : 'ratio';
+        if (nextPos === this.hingeSplitPosMode) return;
+        const posInp = this.root.querySelector<HTMLInputElement>('#truss-h-pos');
+        const memSel = this.root.querySelector<HTMLSelectElement>('#truss-h-member');
+        const m = this.state.members.find((item) => item.id === Number(memSel?.value));
+        const js = m ? this.state.joints.find((j) => j.id === m.startId) : null;
+        const je = m ? this.state.joints.find((j) => j.id === m.endId) : null;
+        const L = js && je ? Math.hypot(je.x - js.x, je.y - js.y) : 0;
+        const curVal = posInp ? parseFloat(posInp.value) : NaN;
+        this.hingeSplitPosMode = nextPos;
+        if (posInp) {
+          if (nextPos === 'distance') {
+            const ratio = Number.isFinite(curVal) && curVal > 0 && curVal < 1 ? curVal : 0.5;
+            posInp.value = L > 1e-6 ? String(cleanNum(ratio * L, 3)) : '1';
+          } else {
+            const ratio = Number.isFinite(curVal) && L > 1e-6 && curVal > 0 && curVal < L ? curVal / L : 0.5;
+            posInp.value = String(cleanNum(ratio, 3));
+          }
+        }
+        this.syncHingeModeUI();
+      });
+    });
+
+    this.root.querySelector('#truss-h-member')?.addEventListener('change', () => {
+      if (this.hingeSplitPosMode === 'distance') {
+        const memSel = this.root.querySelector<HTMLSelectElement>('#truss-h-member');
+        const posInp = this.root.querySelector<HTMLInputElement>('#truss-h-pos');
+        const m = this.state.members.find((item) => item.id === Number(memSel?.value));
+        const js = m ? this.state.joints.find((j) => j.id === m.startId) : null;
+        const je = m ? this.state.joints.find((j) => j.id === m.endId) : null;
+        if (js && je && posInp) {
+          const L = Math.hypot(je.x - js.x, je.y - js.y);
+          posInp.value = String(cleanNum(L * 0.5, 3));
+        }
+      }
+      this.updateHingeSplitPreview();
+    });
+    this.root.querySelector('#truss-h-pos')?.addEventListener('input', () => {
+      this.updateHingeSplitPreview();
+    });
+
+    this.root.querySelector<HTMLFormElement>('#truss-hinge-joint-form')!.addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.handleAssignHingeSubmit();
+    });
+    this.root.querySelector('#truss-h-cancel')!.addEventListener('click', () => {
+      this.editingHingeId = null;
+      this.resetHingeForm();
+    });
+    this.root.querySelector<HTMLFormElement>('#truss-hinge-split-form')!.addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.handleSplitMemberHingeSubmit();
+    });
+
+    // Inline delete-merge choice handlers
+    this.root.querySelector('#truss-hinge-del-merge')!.addEventListener('click', () => {
+      if (this.pendingDeleteHingeId !== null) {
+        this.executeDeleteHinge(this.pendingDeleteHingeId, true);
+      }
+    });
+    this.root.querySelector('#truss-hinge-del-keep')!.addEventListener('click', () => {
+      if (this.pendingDeleteHingeId !== null) {
+        this.executeDeleteHinge(this.pendingDeleteHingeId, false);
+      }
+    });
+    this.root.querySelector('#truss-hinge-del-cancel')!.addEventListener('click', () => {
+      this.pendingDeleteHingeId = null;
+      this.syncHingeDeleteBar();
+    });
+
     // Optional overlay toggles (all OFF by default for a clean figure!)
     const bindChk = (sel: string, setter: (v: boolean) => void) => {
       const el = this.root.querySelector<HTMLInputElement>(sel)!;
@@ -2041,8 +2215,13 @@ class TrussModuleController {
 
   private loadPreset(key: string, notify = true): void {
     this.state = createTrussPreset(key, this.unitSystem);
-    this.ildPathMode = 'bottom';
-    this.loadedJointIds = detectBottomChordJointIds(this.state);
+    if (key === 'three_hinged_arch') {
+      this.ildPathMode = 'top';
+      this.loadedJointIds = detectTopChordJointIds(this.state);
+    } else {
+      this.ildPathMode = 'bottom';
+      this.loadedJointIds = detectBottomChordJointIds(this.state);
+    }
     this.ildTarget = this.pickDefaultIldTarget();
     this.ildQueue = [];
     this.ildProbeX = null;
@@ -2063,6 +2242,8 @@ class TrussModuleController {
     this.editingMemberId = null;
     this.editingSupportId = null;
     this.editingLoadId = null;
+    this.editingHingeId = null;
+    this.pendingDeleteHingeId = null;
     this.selectedHelperMemberIds.clear();
     this.mirrorModeOpen = false;
     this.hoveredMemberId = null;
@@ -2073,6 +2254,8 @@ class TrussModuleController {
     this.resetMemberForm();
     this.resetSupportForm();
     this.resetLoadForm();
+    this.resetHingeForm();
+    this.syncHingeDeleteBar();
   }
 
   private resetJointForm(): void {
@@ -2132,6 +2315,377 @@ class TrussModuleController {
     if (can) can.style.display = 'none';
   }
 
+  private ensureHinges(): TrussHinge[] {
+    if (!Array.isArray(this.state.hinges)) {
+      this.state.hinges = [];
+    }
+    if (!Number.isFinite(this.state.nextHingeId) || (this.state.nextHingeId ?? 0) < 1) {
+      const maxId = this.state.hinges.reduce((acc, h) => Math.max(acc, h.id), 0);
+      this.state.nextHingeId = maxId + 1;
+    }
+    return this.state.hinges;
+  }
+
+  private resetHingeForm(): void {
+    const lbl = this.root.querySelector<HTMLInputElement>('#truss-h-label');
+    const splitLbl = this.root.querySelector<HTMLInputElement>('#truss-h-split-label');
+    const sub = this.root.querySelector<HTMLButtonElement>('#truss-h-submit');
+    const can = this.root.querySelector<HTMLButtonElement>('#truss-h-cancel');
+    if (lbl) lbl.value = '';
+    if (splitLbl) splitLbl.value = '';
+    if (sub) sub.textContent = '+ Assign Hinge';
+    if (can) can.style.display = 'none';
+  }
+
+  private syncHingeModeUI(): void {
+    const u = TRUSS_UNITS[this.unitSystem];
+    this.root.querySelectorAll<HTMLButtonElement>('[data-hinge-mode]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.hingeMode === this.hingeAddMode);
+    });
+    const jointForm = this.root.querySelector<HTMLElement>('#truss-hinge-joint-form');
+    const splitForm = this.root.querySelector<HTMLElement>('#truss-hinge-split-form');
+    if (jointForm) jointForm.style.display = this.hingeAddMode === 'joint' ? '' : 'none';
+    if (splitForm) splitForm.style.display = this.hingeAddMode === 'split' ? '' : 'none';
+
+    this.root.querySelectorAll<HTMLButtonElement>('[data-hinge-pos]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.hingePos === this.hingeSplitPosMode);
+    });
+    const posLbl = this.root.querySelector<HTMLElement>('#truss-h-pos-lbl');
+    if (posLbl) {
+      posLbl.textContent =
+        this.hingeSplitPosMode === 'ratio' ? 'Ratio (0–1)' : `Distance d (${u.len})`;
+    }
+    this.updateHingeSplitPreview();
+  }
+
+  private updateHingeSplitPreview(): void {
+    const preview = this.root.querySelector<HTMLElement>('#truss-h-split-preview');
+    if (!preview) return;
+    if (this.hingeAddMode !== 'split' || this.state.members.length === 0) {
+      preview.style.display = 'none';
+      return;
+    }
+    const memSel = this.root.querySelector<HTMLSelectElement>('#truss-h-member');
+    const posInp = this.root.querySelector<HTMLInputElement>('#truss-h-pos');
+    const m = this.state.members.find((item) => item.id === Number(memSel?.value));
+    if (!m) {
+      preview.style.display = 'none';
+      return;
+    }
+    const js = this.state.joints.find((j) => j.id === m.startId);
+    const je = this.state.joints.find((j) => j.id === m.endId);
+    if (!js || !je) {
+      preview.style.display = 'none';
+      return;
+    }
+    const u = TRUSS_UNITS[this.unitSystem];
+    const L = Math.hypot(je.x - js.x, je.y - js.y);
+    const raw = parseFloat(posInp?.value || '');
+    const t =
+      this.hingeSplitPosMode === 'ratio'
+        ? raw
+        : L > 1e-6
+          ? raw / L
+          : NaN;
+    if (!Number.isFinite(t) || t <= 1e-4 || t >= 1 - 1e-4) {
+      preview.style.display = 'block';
+      preview.textContent =
+        this.hingeSplitPosMode === 'ratio'
+          ? `Enter a ratio strictly between 0 and 1 (L = ${fmtVal(L, 2)} ${u.len})`
+          : `Enter a distance d strictly between 0 and ${fmtVal(L, 2)} ${u.len}`;
+      return;
+    }
+    const hx = cleanNum(js.x + t * (je.x - js.x), 3);
+    const hy = cleanNum(js.y + t * (je.y - js.y), 3);
+    const d1 = cleanNum(t * L, 2);
+    const d2 = cleanNum((1 - t) * L, 2);
+    preview.style.display = 'block';
+    preview.textContent = `New Hinge Joint at (${fmtVal(hx, 2)}, ${fmtVal(hy, 2)}) ${u.len} · Splits ${m.label} (${js.label}–${je.label}) into ${fmtVal(d1, 2)} + ${fmtVal(d2, 2)} ${u.len}`;
+  }
+
+  private handleAssignHingeSubmit(): void {
+    const hinges = this.ensureHinges();
+    const jSel = this.root.querySelector<HTMLSelectElement>('#truss-h-joint');
+    const lblInp = this.root.querySelector<HTMLInputElement>('#truss-h-label');
+    const jointId = Number(jSel?.value);
+    const joint = this.state.joints.find((j) => j.id === jointId);
+    if (!joint) {
+      window.__structBeamBridge?.showToast('Add or select a joint first');
+      return;
+    }
+
+    const duplicate = hinges.find(
+      (h) => h.jointId === jointId && h.id !== this.editingHingeId
+    );
+    if (duplicate) {
+      window.__structBeamBridge?.showToast(`Joint ${joint.label} already has internal hinge ${duplicate.label}`);
+      return;
+    }
+
+    const rawLabel = (lblInp?.value || '').trim();
+    if (this.editingHingeId !== null) {
+      const target = hinges.find((h) => h.id === this.editingHingeId);
+      if (target) {
+        target.jointId = jointId;
+        target.label = rawLabel || target.label || `H${target.id}`;
+        window.__structBeamBridge?.showToast(`Updated hinge ${target.label} at ${joint.label}`);
+      }
+      this.editingHingeId = null;
+    } else {
+      const id = this.state.nextHingeId!++;
+      const label = rawLabel || `H${id}`;
+      hinges.push({
+        id,
+        jointId,
+        label,
+        mode: 'joint',
+        splitSourceMemberLabel: null,
+      });
+      window.__structBeamBridge?.showToast(`Assigned internal hinge ${label} at joint ${joint.label}`);
+    }
+    this.pendingDeleteHingeId = null;
+    this.resetHingeForm();
+    this.recomputeAndRender();
+  }
+
+  private handleSplitMemberHingeSubmit(): void {
+    const hinges = this.ensureHinges();
+    const memSel = this.root.querySelector<HTMLSelectElement>('#truss-h-member');
+    const posInp = this.root.querySelector<HTMLInputElement>('#truss-h-pos');
+    const lblInp = this.root.querySelector<HTMLInputElement>('#truss-h-split-label');
+    const memberId = Number(memSel?.value);
+    const mIdx = this.state.members.findIndex((item) => item.id === memberId);
+    if (mIdx < 0) {
+      window.__structBeamBridge?.showToast('Select a member to split');
+      return;
+    }
+    const orig = this.state.members[mIdx];
+    const js = this.state.joints.find((j) => j.id === orig.startId);
+    const je = this.state.joints.find((j) => j.id === orig.endId);
+    if (!js || !je) return;
+
+    const L = Math.hypot(je.x - js.x, je.y - js.y);
+    const rawVal = parseFloat(posInp?.value || '');
+    const t =
+      this.hingeSplitPosMode === 'ratio'
+        ? rawVal
+        : L > 1e-6
+          ? rawVal / L
+          : NaN;
+
+    if (!Number.isFinite(t) || t <= 1e-4 || t >= 1 - 1e-4) {
+      const u = TRUSS_UNITS[this.unitSystem];
+      window.__structBeamBridge?.showToast(
+        this.hingeSplitPosMode === 'ratio'
+          ? 'Ratio must be between 0 and 1 (e.g. 0.5)'
+          : `Distance must be between 0 and ${fmtVal(L, 2)} ${u.len}`
+      );
+      return;
+    }
+
+    const hx = cleanNum(js.x + t * (je.x - js.x), 4);
+    const hy = cleanNum(js.y + t * (je.y - js.y), 4);
+    const hingeJoint = this.findOrCreateJoint(hx, hy);
+
+    // Replace original member with two sub-members joined at hingeJoint
+    const id1 = this.state.nextMemberId++;
+    const id2 = this.state.nextMemberId++;
+    const sub1 = {
+      id: id1,
+      label: `M${id1}`,
+      startId: orig.startId,
+      endId: hingeJoint.id,
+      customE: orig.customE,
+      customA: orig.customA,
+    };
+    const sub2 = {
+      id: id2,
+      label: `M${id2}`,
+      startId: hingeJoint.id,
+      endId: orig.endId,
+      customE: orig.customE,
+      customA: orig.customA,
+    };
+    this.state.members.splice(mIdx, 1, sub1, sub2);
+    if (this.selectedHelperMemberIds.has(orig.id)) {
+      this.selectedHelperMemberIds.delete(orig.id);
+    }
+
+    const existingHinge = hinges.find((h) => h.jointId === hingeJoint.id);
+    const rawLabel = (lblInp?.value || '').trim();
+    if (existingHinge) {
+      if (rawLabel) existingHinge.label = rawLabel;
+      existingHinge.mode = 'split';
+      existingHinge.splitSourceMemberLabel = orig.label;
+    } else {
+      const hid = this.state.nextHingeId!++;
+      hinges.push({
+        id: hid,
+        jointId: hingeJoint.id,
+        label: rawLabel || `H${hid}`,
+        mode: 'split',
+        splitSourceMemberLabel: orig.label,
+      });
+    }
+
+    this.pendingDeleteHingeId = null;
+    this.resetHingeForm();
+    this.recomputeAndRender();
+    window.__structBeamBridge?.showToast(
+      `Split ${orig.label} into ${sub1.label} & ${sub2.label} with internal hinge at ${hingeJoint.label}`
+    );
+  }
+
+  private findCollinearPairAtJoint(jointId: number): {
+    m1Id: number;
+    m2Id: number;
+    m1Label: string;
+    m2Label: string;
+    outer1Id: number;
+    outer2Id: number;
+    customE: number | null;
+    customA: number | null;
+  } | null {
+    const incident = this.state.members.filter(
+      (m) => m.startId === jointId || m.endId === jointId
+    );
+    if (incident.length !== 2) return null;
+    const [m1, m2] = incident;
+    const outer1Id = m1.startId === jointId ? m1.endId : m1.startId;
+    const outer2Id = m2.startId === jointId ? m2.endId : m2.startId;
+    if (outer1Id === outer2Id) return null;
+    const jc = this.state.joints.find((j) => j.id === jointId);
+    const j1 = this.state.joints.find((j) => j.id === outer1Id);
+    const j2 = this.state.joints.find((j) => j.id === outer2Id);
+    if (!jc || !j1 || !j2) return null;
+    const v1x = j1.x - jc.x;
+    const v1y = j1.y - jc.y;
+    const v2x = j2.x - jc.x;
+    const v2y = j2.y - jc.y;
+    const l1 = Math.hypot(v1x, v1y);
+    const l2 = Math.hypot(v2x, v2y);
+    if (l1 < 1e-6 || l2 < 1e-6) return null;
+    const crossNorm = Math.abs(v1x * v2y - v1y * v2x) / (l1 * l2);
+    const dotNorm = (v1x * v2x + v1y * v2y) / (l1 * l2);
+    if (crossNorm < 1e-3 && dotNorm < -0.999) {
+      return {
+        m1Id: m1.id,
+        m2Id: m2.id,
+        m1Label: m1.label,
+        m2Label: m2.label,
+        outer1Id,
+        outer2Id,
+        customE: m1.customE ?? m2.customE,
+        customA: m1.customA ?? m2.customA,
+      };
+    }
+    return null;
+  }
+
+  private requestDeleteHinge(hingeId: number): void {
+    const hinges = this.ensureHinges();
+    const h = hinges.find((item) => item.id === hingeId);
+    if (!h) return;
+    const pair = this.findCollinearPairAtJoint(h.jointId);
+    if (pair) {
+      this.pendingDeleteHingeId = hingeId;
+      this.syncHingeDeleteBar();
+    } else {
+      this.executeDeleteHinge(hingeId, false);
+    }
+  }
+
+  private syncHingeDeleteBar(): void {
+    const bar = this.root.querySelector<HTMLElement>('#truss-hinge-delete-bar');
+    const msg = this.root.querySelector<HTMLElement>('#truss-hinge-delete-msg');
+    if (!bar || !msg) return;
+    if (this.pendingDeleteHingeId === null) {
+      bar.style.display = 'none';
+      return;
+    }
+    const hinges = this.ensureHinges();
+    const h = hinges.find((item) => item.id === this.pendingDeleteHingeId);
+    if (!h) {
+      this.pendingDeleteHingeId = null;
+      bar.style.display = 'none';
+      return;
+    }
+    const j = this.state.joints.find((item) => item.id === h.jointId);
+    const pair = this.findCollinearPairAtJoint(h.jointId);
+    if (!pair) {
+      this.pendingDeleteHingeId = null;
+      bar.style.display = 'none';
+      return;
+    }
+    msg.textContent = `Delete hinge ${h.label} at ${j?.label || 'joint'}? Merge collinear segments ${pair.m1Label} & ${pair.m2Label} back into one member, or keep joint ${j?.label || ''}?`;
+    bar.style.display = 'flex';
+  }
+
+  private executeDeleteHinge(hingeId: number, mergeCollinear: boolean): void {
+    const hinges = this.ensureHinges();
+    const h = hinges.find((item) => item.id === hingeId);
+    if (!h) {
+      this.pendingDeleteHingeId = null;
+      this.syncHingeDeleteBar();
+      return;
+    }
+    const jointLabel = this.state.joints.find((j) => j.id === h.jointId)?.label || 'joint';
+    this.state.hinges = hinges.filter((item) => item.id !== hingeId);
+    if (this.editingHingeId === hingeId) {
+      this.editingHingeId = null;
+      this.resetHingeForm();
+    }
+    this.pendingDeleteHingeId = null;
+    this.syncHingeDeleteBar();
+
+    if (mergeCollinear) {
+      const pair = this.findCollinearPairAtJoint(h.jointId);
+      if (pair) {
+        const alreadyConnected = this.state.members.some(
+          (m) =>
+            m.id !== pair.m1Id &&
+            m.id !== pair.m2Id &&
+            ((m.startId === pair.outer1Id && m.endId === pair.outer2Id) ||
+              (m.startId === pair.outer2Id && m.endId === pair.outer1Id))
+        );
+        this.state.members = this.state.members.filter(
+          (m) => m.id !== pair.m1Id && m.id !== pair.m2Id
+        );
+        this.selectedHelperMemberIds.delete(pair.m1Id);
+        this.selectedHelperMemberIds.delete(pair.m2Id);
+        if (!alreadyConnected) {
+          const newId = this.state.nextMemberId++;
+          const reuseLabel =
+            h.splitSourceMemberLabel &&
+            !this.state.members.some((m) => m.label === h.splitSourceMemberLabel)
+              ? h.splitSourceMemberLabel
+              : `M${newId}`;
+          this.state.members.push({
+            id: newId,
+            label: reuseLabel,
+            startId: pair.outer1Id,
+            endId: pair.outer2Id,
+            customE: pair.customE,
+            customA: pair.customA,
+          });
+        }
+        // Remove intermediate joint and any references to it
+        this.state.joints = this.state.joints.filter((j) => j.id !== h.jointId);
+        this.state.supports = this.state.supports.filter((s) => s.jointId !== h.jointId);
+        this.state.loads = this.state.loads.filter((l) => l.jointId !== h.jointId);
+        this.loadedJointIds = this.loadedJointIds.filter((jid) => jid !== h.jointId);
+        this.recomputeAndRender();
+        window.__structBeamBridge?.showToast(
+          `Removed hinge ${h.label} and merged ${pair.m1Label} & ${pair.m2Label} back together`
+        );
+        return;
+      }
+    }
+
+    this.recomputeAndRender();
+    window.__structBeamBridge?.showToast(`Removed hinge ${h.label} (kept joint ${jointLabel})`);
+  }
+
   private syncUnitLabels(): void {
     const u = TRUSS_UNITS[this.unitSystem];
     const setAll = (cls: string, txt: string) => {
@@ -2154,13 +2708,16 @@ class TrussModuleController {
     const defA = this.root.querySelector<HTMLInputElement>('#truss-default-a');
     if (defE && document.activeElement !== defE) defE.value = String(this.state.defaultE);
     if (defA && document.activeElement !== defA) defA.value = String(this.state.defaultA);
+    this.syncHingeModeUI();
   }
 
   private syncJointSelects(): void {
+    const u = TRUSS_UNITS[this.unitSystem];
+    const jointMap = new Map(this.state.joints.map((j) => [j.id, j]));
     const html = this.state.joints
       .map((j) => `<option value="${j.id}">${escHtml(j.label)} (${fmtVal(j.x, 1)}, ${fmtVal(j.y, 1)})</option>`)
       .join('');
-    ['#truss-s-joint', '#truss-l-joint'].forEach((sel) => {
+    ['#truss-s-joint', '#truss-l-joint', '#truss-h-joint'].forEach((sel) => {
       const el = this.root.querySelector<HTMLSelectElement>(sel);
       if (!el) return;
       const prev = el.value;
@@ -2169,8 +2726,27 @@ class TrussModuleController {
         el.value = prev;
       }
     });
+
+    const memSel = this.root.querySelector<HTMLSelectElement>('#truss-h-member');
+    if (memSel) {
+      const prevM = memSel.value;
+      const mHtml = this.state.members
+        .map((m) => {
+          const js = jointMap.get(m.startId);
+          const je = jointMap.get(m.endId);
+          const L = js && je ? Math.hypot(je.x - js.x, je.y - js.y) : 0;
+          return `<option value="${m.id}">${escHtml(m.label)} (${escHtml(js?.label || '?')}–${escHtml(je?.label || '?')}, L=${fmtVal(L, 2)} ${u.len})</option>`;
+        })
+        .join('');
+      memSel.innerHTML = mHtml || '<option value="">No members</option>';
+      if (prevM && this.state.members.some((m) => String(m.id) === prevM)) {
+        memSel.value = prevM;
+      }
+    }
+
     this.renderQuickJointChips();
     this.updateMemberLivePreview();
+    this.updateHingeSplitPreview();
   }
 
   private renderInventoryTables(): void {
@@ -2218,10 +2794,24 @@ class TrussModuleController {
         this.state.members = this.state.members.filter((m) => m.startId !== id && m.endId !== id);
         this.state.supports = this.state.supports.filter((s) => s.jointId !== id);
         this.state.loads = this.state.loads.filter((l) => l.jointId !== id);
+        this.state.hinges = (this.state.hinges || []).filter((h) => h.jointId !== id);
         this.loadedJointIds = this.loadedJointIds.filter((jid) => jid !== id);
         if (this.editingJointId === id) {
           this.editingJointId = null;
           this.resetJointForm();
+        }
+        if (
+          this.editingHingeId !== null &&
+          !(this.state.hinges || []).some((h) => h.id === this.editingHingeId)
+        ) {
+          this.editingHingeId = null;
+          this.resetHingeForm();
+        }
+        if (
+          this.pendingDeleteHingeId !== null &&
+          !(this.state.hinges || []).some((h) => h.id === this.pendingDeleteHingeId)
+        ) {
+          this.pendingDeleteHingeId = null;
         }
         this.recomputeAndRender();
       });
@@ -2395,6 +2985,63 @@ class TrussModuleController {
         this.recomputeAndRender();
       });
     });
+
+    // Hinges inventory
+    const hinges = this.ensureHinges();
+    const hBody = this.root.querySelector('#truss-hinges-tbody');
+    if (hBody) {
+      hBody.innerHTML =
+        hinges.length === 0
+          ? `<tr><td colspan="5" class="truss-empty-cell">No internal hinges defined — assign one at a joint or split a member above</td></tr>`
+          : hinges
+              .map((h) => {
+                const j = jointMap.get(h.jointId);
+                const coords = j ? `(${fmtVal(j.x, 2)}, ${fmtVal(j.y, 2)})` : '—';
+                const typeLabel =
+                  h.mode === 'split'
+                    ? h.splitSourceMemberLabel
+                      ? `Split ${h.splitSourceMemberLabel}`
+                      : 'Split Member'
+                    : 'Joint Hinge';
+                return `
+        <tr>
+          <td class="mono"><strong class="truss-val-hinge">${escHtml(h.label)}</strong></td>
+          <td class="mono"><strong>${escHtml(j?.label || '?')}</strong></td>
+          <td class="num mono">${escHtml(coords)}</td>
+          <td>${escHtml(typeLabel)}</td>
+          <td class="num">
+            <button type="button" class="truss-row-btn" data-edit-hinge="${h.id}">Edit</button>
+            <button type="button" class="truss-row-btn danger" data-del-hinge="${h.id}">Del</button>
+          </td>
+        </tr>`;
+              })
+              .join('');
+
+      hBody.querySelectorAll<HTMLButtonElement>('[data-edit-hinge]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.dataset.editHinge);
+          const h = hinges.find((item) => item.id === id);
+          if (!h) return;
+          this.editingHingeId = id;
+          this.pendingDeleteHingeId = null;
+          this.syncHingeDeleteBar();
+          this.hingeAddMode = 'joint';
+          this.syncHingeModeUI();
+          (this.root.querySelector('#truss-h-joint') as HTMLSelectElement).value = String(h.jointId);
+          (this.root.querySelector('#truss-h-label') as HTMLInputElement).value = h.label;
+          this.root.querySelector('#truss-h-submit')!.textContent = 'Update Hinge';
+          (this.root.querySelector('#truss-h-cancel') as HTMLElement).style.display = 'inline-flex';
+        });
+      });
+
+      hBody.querySelectorAll<HTMLButtonElement>('[data-del-hinge]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.dataset.delHinge);
+          this.requestDeleteHinge(id);
+        });
+      });
+    }
+    this.syncHingeDeleteBar();
   }
 
   private syncIldControls(): void {
@@ -2496,6 +3143,7 @@ class TrussModuleController {
       };
       this.suppressHistoryPush = true;
       this.state = parsed.state;
+      this.ensureHinges();
       this.loadedJointIds = parsed.loadedJointIds || detectBottomChordJointIds(this.state);
       this.ildPathMode = parsed.ildPathMode || 'bottom';
       this.lastRecordedStateSig = raw;
@@ -3231,6 +3879,11 @@ class TrussModuleController {
     const titleEl = this.root.querySelector('#truss-figure-title');
     if (titleEl) titleEl.textContent = this.state.presetName || '2D Truss';
 
+    const hingeLeg = this.root.querySelector<HTMLElement>('#truss-leg-hinge');
+    if (hingeLeg) {
+      hingeLeg.style.display = (this.state.hinges || []).length > 0 ? 'inline-flex' : 'none';
+    }
+
     const banner = this.root.querySelector('#truss-stability-banner')!;
     const msgEl = this.root.querySelector('#truss-stability-msg')!;
     const isBlankCustom = this.state.joints.length === 0 && this.state.members.length === 0;
@@ -3897,6 +4550,13 @@ class TrussModuleController {
         return [coord, cleanNum(l.fx, 3), cleanNum(l.fy, 3)];
       })
       .sort((x, y) => String(x[0]).localeCompare(String(y[0])));
+    const hinges = (st.hinges || [])
+      .map((h) => {
+        const j = jMap.get(h.jointId);
+        const coord = j ? `${cleanNum(j.x, 4)},${cleanNum(j.y, 4)}` : String(h.jointId);
+        return [coord, h.label.trim()];
+      })
+      .sort((x, y) => String(x[0]).localeCompare(String(y[0])));
     const pathCoords = loadedJointIds.map((id) => {
       const j = jMap.get(id);
       return j ? `${cleanNum(j.x, 4)},${cleanNum(j.y, 4)}` : String(id);
@@ -3910,6 +4570,7 @@ class TrussModuleController {
       members,
       supports,
       loads,
+      hinges,
       pathCoords,
       queueKeys,
     });
@@ -3978,6 +4639,7 @@ class TrussModuleController {
     }
     nextState.presetName = rec.name;
     this.state = nextState;
+    this.ensureHinges();
     this.ildPathMode = rec.ildPathMode || 'bottom';
     this.loadedJointIds =
       rec.loadedJointIds && rec.loadedJointIds.length > 0
@@ -4007,7 +4669,8 @@ class TrussModuleController {
 
     listEl.innerHTML = this.savedTrusses
       .map((rec) => {
-        const meta = `${rec.state.joints.length}J · ${rec.state.members.length}M`;
+        const hCount = Array.isArray(rec.state.hinges) ? rec.state.hinges.length : 0;
+        const meta = `${rec.state.joints.length}J · ${rec.state.members.length}M${hCount > 0 ? ` · ${hCount}H` : ''}`;
         if (this.renamingSavedId === rec.id) {
           return `
             <form class="truss-saved-chip editing" data-rename-form="${escHtml(rec.id)}">

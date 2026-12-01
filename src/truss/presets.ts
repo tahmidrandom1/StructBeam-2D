@@ -1,5 +1,6 @@
 import {
   TRUSS_CONV,
+  TrussHinge,
   TrussJoint,
   TrussLoad,
   TrussMember,
@@ -46,6 +47,11 @@ export const TRUSS_PRESET_LIST: TrussPresetMeta[] = [
     name: 'Cantilever Truss',
     subtitle: '9 m overhang · 3 m depth · pin & vertical roller wall supports',
   },
+  {
+    key: 'three_hinged_arch',
+    name: '3-Hinged Arch / Compound Truss (with Hinge)',
+    subtitle: '16 m span · 4 m crown rise · two pinned wings joined by internal hinge H1',
+  },
 ];
 
 function buildSIState(
@@ -56,7 +62,8 @@ function buildSIState(
   supportsSpec: Array<[number, 'pin' | 'roller_h' | 'roller_v']>,
   loadsSpec: Array<[number, number, number]>, // [jointNum, fx, fy]
   defaultE = 200,
-  defaultA = 2500
+  defaultA = 2500,
+  hingesSpec: Array<[number, string]> = [] // [jointNum, label]
 ): TrussState {
   const joints: TrussJoint[] = jointsSpec.map(([x, y], idx) => ({
     id: idx + 1,
@@ -87,6 +94,14 @@ function buildSIState(
     fy,
   }));
 
+  const hinges: TrussHinge[] = hingesSpec.map(([jointId, label], idx) => ({
+    id: idx + 1,
+    jointId,
+    label: label || `H${idx + 1}`,
+    mode: 'joint',
+    splitSourceMemberLabel: null,
+  }));
+
   return {
     presetKey,
     presetName,
@@ -96,10 +111,12 @@ function buildSIState(
     members,
     supports,
     loads,
+    hinges,
     nextJointId: joints.length + 1,
     nextMemberId: members.length + 1,
     nextSupportId: supports.length + 1,
     nextLoadId: loads.length + 1,
+    nextHingeId: hinges.length + 1,
   };
 }
 
@@ -236,6 +253,38 @@ export function createTrussPreset(key: string, unitSystem: UnitSystem): TrussSta
       );
       break;
 
+    case 'three_hinged_arch':
+      si = buildSIState(
+        'three_hinged_arch',
+        '3-Hinged Arch / Compound Truss (with Hinge)',
+        [
+          [0, 0],  // J1 (Left Pin Support)
+          [4, 0],  // J2 (Left Lower Inner)
+          [4, 3],  // J3 (Left Upper Chord)
+          [8, 4],  // J4 (Crown Internal Hinge H1)
+          [12, 0], // J5 (Right Lower Inner)
+          [12, 3], // J6 (Right Upper Chord)
+          [16, 0], // J7 (Right Pin Support)
+        ],
+        [
+          [1, 2], [1, 3], [2, 3], [3, 4], [2, 4], // Left rigid sub-truss wing (5 bars)
+          [4, 5], [4, 6], [5, 6], [5, 7], [6, 7], // Right rigid sub-truss wing (5 bars)
+        ],
+        [
+          [1, 'pin'],
+          [7, 'pin'],
+        ],
+        [
+          [3, 0, -40],
+          [4, 0, -60],
+          [6, 0, -40],
+        ],
+        200,
+        2500,
+        [[4, 'H1']]
+      );
+      break;
+
     case 'pratt_4':
     default:
       si = buildSIState(
@@ -301,6 +350,7 @@ export function convertTrussStateUnits(
       customA: m.customA !== null ? cleanNum(m.customA * kA, 2) : null,
     })),
     supports: state.supports.map((s) => ({ ...s })),
+    hinges: (state.hinges || []).map((h) => ({ ...h })),
     loads: state.loads.map((l) => ({
       ...l,
       fx: cleanNum(l.fx * kForce, 2),

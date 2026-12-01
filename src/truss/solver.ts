@@ -99,12 +99,17 @@ export function solveTruss(state: TrussState, unitSystem: UnitSystem): TrussSolv
   const members = state.members;
   const supports = state.supports;
   const loads = state.loads;
+  const rawHinges = Array.isArray(state.hinges) ? state.hinges : [];
 
   const jCount = joints.length;
   const mCount = members.length;
 
   const jointIndexMap = new Map<number, number>();
   joints.forEach((j, idx) => jointIndexMap.set(j.id, idx));
+
+  const validHinges = rawHinges.filter((h) => jointIndexMap.has(h.jointId));
+  const hingeByJointId = new Map(validHinges.map((h) => [h.jointId, h]));
+  const hingeCount = validHinges.length;
 
   // Build restrained DOF mask
   const nDof = jCount * 2;
@@ -138,6 +143,7 @@ export function solveTruss(state: TrussState, unitSystem: UnitSystem): TrussSolv
     jointCount: jCount,
     memberCount: mCount,
     reactionCount: rCount,
+    hingeCount,
     degreeOfIndeterminacy: doi,
     warningMessage,
     reactions: [],
@@ -227,6 +233,39 @@ export function solveTruss(state: TrussState, unitSystem: UnitSystem): TrussSolv
     }
   }
 
+  // Check for unbraced collinear hinge / degree-2 joint mechanisms before matrix assembly
+  const incidentMembers: Array<Array<{ c: number; s: number }>> = Array.from(
+    { length: jCount },
+    () => []
+  );
+  for (const g of memberGeom) {
+    incidentMembers[g.iIdx].push({ c: g.c, s: g.s });
+    incidentMembers[g.kIdx].push({ c: -g.c, s: -g.s });
+  }
+
+  for (let idx = 0; idx < jCount; idx++) {
+    const jt = joints[idx];
+    const hinge = hingeByJointId.get(jt.id);
+    const inc = incidentMembers[idx];
+    if (inc.length === 2) {
+      const cross = Math.abs(inc[0].c * inc[1].s - inc[0].s * inc[1].c);
+      if (cross < 1e-4) {
+        // Two collinear bars meet at this joint: check if a support restrains perpendicular motion
+        const fixX = fixedDof[2 * idx];
+        const fixY = fixedDof[2 * idx + 1];
+        const nx = -inc[0].s;
+        const ny = inc[0].c;
+        const hasTransverseRestraint =
+          (fixX && Math.abs(nx) > 1e-3) || (fixY && Math.abs(ny) > 1e-3);
+        if (!hasTransverseRestraint && hinge) {
+          return makeUnstable(
+            `Geometrically unstable mechanism at Internal Hinge ${hinge.label} (${jt.label}): two collinear members meet here with no transverse restraint. Connect a web member/link or add a support to stabilize the hinge.`
+          );
+        }
+      }
+    }
+  }
+
   if (rCount < 3) {
     return makeUnstable(
       `Externally unstable: only ${rCount} reaction component${rCount === 1 ? '' : 's'} (r < 3). Add supports to prevent rigid-body motion.`
@@ -234,12 +273,17 @@ export function solveTruss(state: TrussState, unitSystem: UnitSystem): TrussSolv
   }
 
   if (mCount + rCount < 2 * jCount) {
+    const hingeHint =
+      hingeCount > 0
+        ? ' Note: compound or 3-hinged trusses with an internal hinge typically require two pin supports (r = 4) or triangulated web members connecting to the hinge.'
+        : '';
     return makeUnstable(
-      `Geometrically unstable (m + r < 2j): ${mCount} members + ${rCount} reactions = ${mCount + rCount} < ${2 * jCount}. Add diagonal bracing or support restraints.`
+      `Geometrically unstable (m + r < 2j): ${mCount} members + ${rCount} reactions = ${mCount + rCount} < ${2 * jCount}. Add diagonal bracing or support restraints.${hingeHint}`
     );
   }
 
-  // Assemble global stiffness matrix K (in kN/m)
+  // Assemble global stiffness matrix K (in kN/m) — pin-jointed 2-DOF truss formulation naturally enforces
+  // zero moment transfer (full rotational release) at every joint including Internal Hinges.
   const K: number[][] = Array.from({ length: nDof }, () => new Array<number>(nDof).fill(0));
   for (const g of memberGeom) {
     const kBar = g.EA_kN / g.L_m;
@@ -284,6 +328,11 @@ export function solveTruss(state: TrussState, unitSystem: UnitSystem): TrussSolv
 
   const uf = solveLinearSystem(Kff, Ff);
   if (!uf) {
+    if (hingeCount > 0) {
+      return makeUnstable(
+        'Geometric instability detected with Internal Hinge(s): the hinge forms an unbraced mechanism or lies collinearly with the supports (e.g., 3 collinear hinges). Offset the hinge out of line, add a triangulated web member, or add support restraint.'
+      );
+    }
     return makeUnstable(
       'Global stiffness matrix is singular: geometric instability detected (mechanism, collinear rollers, or concurrent reactions).'
     );
@@ -446,6 +495,7 @@ export function solveTruss(state: TrussState, unitSystem: UnitSystem): TrussSolv
     jointCount: jCount,
     memberCount: mCount,
     reactionCount: rCount,
+    hingeCount,
     degreeOfIndeterminacy: doi,
     warningMessage: '',
     reactions,

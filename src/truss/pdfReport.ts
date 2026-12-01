@@ -62,8 +62,12 @@ function drawPageHeader(
     : result.stabilityStatus === 'determinate'
       ? 'Statically Determinate (m + r = 2j)'
       : `Statically Indeterminate (Degree ${result.degreeOfIndeterminacy})`;
+  const hingeMeta =
+    result.hingeCount > 0
+      ? `, ${result.hingeCount} Hinge${result.hingeCount > 1 ? 's' : ''}`
+      : '';
   ctx.fillText(
-    `${state.presetName}  ·  ${result.jointCount} Joints, ${result.memberCount} Members, ${result.reactionCount} Reactions  ·  ${statusTxt}`,
+    `${state.presetName}  ·  ${result.jointCount} Joints, ${result.memberCount} Members${hingeMeta}, ${result.reactionCount} Reactions  ·  ${statusTxt}`,
     MARGIN,
     y
   );

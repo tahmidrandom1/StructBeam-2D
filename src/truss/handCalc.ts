@@ -257,10 +257,14 @@ export function generateTrussHandCalc(
   const lhs = m + r;
   const rhs = 2 * j;
 
-  let stabilityTitle = 'Statically Determinate Truss';
-  let stabilityFormula = `m + r = ${m} + ${r} = ${lhs}  vs.  2j = 2(${j}) = ${rhs}`;
+  const hingeCount = result.hingeCount || 0;
+  let stabilityTitle =
+    hingeCount > 0 ? 'Statically Determinate Compound / Hinged Truss' : 'Statically Determinate Truss';
+  let stabilityFormula = `m + r = ${m} + ${r} = ${lhs}  vs.  2j = 2(${j}) = ${rhs}${hingeCount > 0 ? `  ·  Internal Hinges = ${hingeCount}` : ''}`;
   let stabilityExplanation =
-    'Since m + r = 2j and the stiffness matrix is non-singular, all reactions and member forces can be determined by static equilibrium.';
+    hingeCount > 0
+      ? `Since m + r = 2j with ${hingeCount} internal hinge release${hingeCount > 1 ? 's' : ''} (∑M_hinge = 0) and a non-singular stiffness matrix, all reactions and axial member forces are uniquely determined.`
+      : 'Since m + r = 2j and the stiffness matrix is non-singular, all reactions and member forces can be determined by static equilibrium.';
 
   if (!result.stable) {
     stabilityTitle = 'Geometrically Unstable Mechanism';
@@ -269,7 +273,7 @@ export function generateTrussHandCalc(
       'The truss lacks sufficient restraints or internal triangulation to resist arbitrary loads.';
   } else if (result.stabilityStatus === 'indeterminate') {
     stabilityTitle = `Statically Indeterminate (Degree ${result.degreeOfIndeterminacy})`;
-    stabilityExplanation = `Since m + r (${lhs}) > 2j (${rhs}), the truss has ${result.degreeOfIndeterminacy} redundant member(s)/reaction(s). Global equilibrium is supplemented by the Direct Stiffness Method (compatibility + EA/L).`;
+    stabilityExplanation = `Since m + r (${lhs}) > 2j (${rhs}), the truss has ${result.degreeOfIndeterminacy} redundant member(s)/reaction(s). Global equilibrium${hingeCount > 0 ? ' (with internal hinge zero-moment release)' : ''} is supplemented by the Direct Stiffness Method (compatibility + EA/L).`;
   }
 
   const jointMap = new Map(state.joints.map((item) => [item.id, item]));

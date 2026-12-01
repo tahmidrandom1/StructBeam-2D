@@ -1192,19 +1192,23 @@ export function renderTrussSchematic(
     }
   }
 
-  // Draw Joints & Optional Joint Labels (with clear non-overlapping support offsets + hit targets for click-to-rename)
+  // Draw Joints & Optional Joint Labels (with clear non-overlapping support offsets + Internal Hinge symbol + hit targets for click-to-rename)
   const supportJointIds = new Set(state.supports.map((s) => s.jointId));
+  const hingeMap = new Map((state.hinges || []).map((h) => [h.jointId, h]));
+  const isDarkCanvas = !opts.forceLightTheme && document.documentElement.classList.contains('dark');
+  const hingeRingColor = isDarkCanvas ? '#fbbf24' : '#d97706';
   const jointHits: TrussJointHitTarget[] = [];
   for (const j of joints) {
     const cx = toCanvasX(j.x);
     const cy = toCanvasY(j.y);
     const isLoadedPath = opts.loadedJointIds ? opts.loadedJointIds.includes(j.id) : false;
     const isHovered = opts.hoveredJointId === j.id;
+    const hinge = hingeMap.get(j.id);
 
     ctx.save();
     if (isHovered) {
       ctx.beginPath();
-      ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+      ctx.arc(cx, cy, hinge ? 13 : 11, 0, Math.PI * 2);
       ctx.fillStyle = pal.highlight;
       ctx.globalAlpha = 0.2;
       ctx.fill();
@@ -1214,36 +1218,69 @@ export function renderTrussSchematic(
       ctx.stroke();
     }
 
-    ctx.beginPath();
-    ctx.arc(cx, cy, isHovered ? 6.4 : 5.6, 0, Math.PI * 2);
-    ctx.fillStyle = pal.jointFill;
-    ctx.fill();
-    ctx.lineWidth = isLoadedPath || isHovered ? 2.6 : 2.1;
-    ctx.strokeStyle = isHovered || isLoadedPath ? pal.highlight : pal.jointStroke;
-    ctx.stroke();
+    if (hinge) {
+      // Distinct Internal Hinge symbol: subtle halo + crisp open white circle with high-contrast amber ring
+      ctx.beginPath();
+      ctx.arc(cx, cy, 10.5, 0, Math.PI * 2);
+      ctx.fillStyle = isDarkCanvas ? 'rgba(251, 191, 36, 0.18)' : 'rgba(217, 119, 6, 0.14)';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, isHovered ? 7.8 : 7.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = isHovered ? pal.highlight : hingeRingColor;
+      ctx.stroke();
+
+      // Thin dark inner contrast ring so white core pops crisply even on white PDF backgrounds
+      ctx.beginPath();
+      ctx.arc(cx, cy, isHovered ? 5.2 : 4.7, 0, Math.PI * 2);
+      ctx.lineWidth = 1.0;
+      ctx.strokeStyle = isDarkCanvas ? 'rgba(15, 23, 42, 0.45)' : 'rgba(15, 23, 42, 0.35)';
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(cx, cy, isHovered ? 6.4 : 5.6, 0, Math.PI * 2);
+      ctx.fillStyle = pal.jointFill;
+      ctx.fill();
+      ctx.lineWidth = isLoadedPath || isHovered ? 2.6 : 2.1;
+      ctx.strokeStyle = isHovered || isLoadedPath ? pal.highlight : pal.jointStroke;
+      ctx.stroke();
+    }
 
     const hit: TrussJointHitTarget = { id: j.id, label: j.label, cx, cy };
-    if (opts.showJointIds) {
-      const hasSup = supportJointIds.has(j.id);
-      const isUpper = j.y > midY + 1e-4;
-      let labelDx = 0;
-      let labelDy = isUpper ? -20 : 21;
-      if (hasSup && !isUpper) {
-        // Offset cleanly beside support triangle so joint ID never collides with support hatch
-        labelDx = j.x <= midX ? -24 : 24;
-        labelDy = 10;
-      }
+    const hasSup = supportJointIds.has(j.id);
+    const isUpper = j.y > midY + 1e-4;
+    let labelDx = 0;
+    let labelDy = isUpper ? -22 : 22;
+    if (hasSup && !isUpper) {
+      // Offset cleanly beside support triangle so joint ID never collides with support hatch
+      labelDx = j.x <= midX ? -24 : 24;
+      labelDy = 10;
+    }
+
+    if (opts.showJointIds || hinge) {
       hit.labelX = cx + labelDx;
       hit.labelY = cy + labelDy;
-      drawPillFreeLabel(
-        ctx,
-        j.label,
-        hit.labelX,
-        hit.labelY,
-        isHovered ? pal.highlight : pal.textPrimary,
-        pal.labelBg,
-        '700 11.5px "IBM Plex Mono", monospace'
-      );
+      const text = opts.showJointIds
+        ? hinge
+          ? `${j.label} (${hinge.label})`
+          : j.label
+        : hinge
+          ? hinge.label
+          : '';
+      if (text) {
+        drawPillFreeLabel(
+          ctx,
+          text,
+          hit.labelX,
+          hit.labelY,
+          isHovered ? pal.highlight : hinge ? hingeRingColor : pal.textPrimary,
+          pal.labelBg,
+          '700 11.5px "IBM Plex Mono", monospace'
+        );
+      }
     }
     jointHits.push(hit);
     ctx.restore();
@@ -1252,11 +1289,14 @@ export function renderTrussSchematic(
   // On-canvas legend (shown in PDF exports or when requested; in interactive scrollable view the legend lives in the pinned header)
   const showLegend = opts.showLegendOnCanvas !== undefined ? opts.showLegendOnCanvas : Boolean(explicitSize);
   if (showLegend) {
-    const legendItems = [
+    const legendItems: Array<{ color: string; label: string; dashed: boolean; isHinge?: boolean }> = [
       { color: pal.tension, label: 'Tension', dashed: false },
       { color: pal.compression, label: 'Compression', dashed: false },
       { color: pal.zeroForce, label: 'Zero', dashed: true },
     ];
+    if (hingeMap.size > 0) {
+      legendItems.push({ color: hingeRingColor, label: 'Internal Hinge', dashed: false, isHinge: true });
+    }
     if (opts.showDeformed && deformMultiplier > 0) {
       legendItems.push({ color: pal.deformed, label: `Deformed (${Math.round(deformMultiplier)}×)`, dashed: false });
     }
@@ -1273,14 +1313,24 @@ export function renderTrussSchematic(
       ctx.textAlign = 'left';
       ctx.fillText(item.label, lx, ly);
       lx -= 20;
-      ctx.strokeStyle = item.color;
-      ctx.lineWidth = 2.6;
-      ctx.setLineDash(item.dashed ? [4, 3] : []);
-      ctx.beginPath();
-      ctx.moveTo(lx, ly);
-      ctx.lineTo(lx + 14, ly);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      if (item.isHinge) {
+        ctx.beginPath();
+        ctx.arc(lx + 7, ly, 5.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = item.color;
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = item.color;
+        ctx.lineWidth = 2.6;
+        ctx.setLineDash(item.dashed ? [4, 3] : []);
+        ctx.beginPath();
+        ctx.moveTo(lx, ly);
+        ctx.lineTo(lx + 14, ly);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
       lx -= 14;
     }
     ctx.restore();
